@@ -17,7 +17,14 @@ Visor de CSV para Windows, de **solo lectura** y pensado para abrir archivos eno
 - Columnas numéricas alineadas a la derecha en monoespaciada, resto en sans.
 - Redimensionar columnas arrastrando el borde; doble clic para ajustar una; botón **Ajustar columnas** para todas.
 - Navegación con teclado (`↑ ↓ ← →`, `Inicio`, `Fin`, `RePág`, `AvPág`, `Ctrl+Inicio`, `Ctrl+Fin`) y `Ctrl+C` para copiar la celda seleccionada.
+- **Vista transpuesta** (botón **Transponer** o `Ctrl+T`): intercambia filas y columnas. Cada columna original pasa a ser una fila (`Campo | Fila 1 | Fila 2 | …`), ideal para archivos anchos con pocas filas y para no hacer scroll lateral. Si el archivo es un único registro (sin filas de datos), cada valor se muestra como una fila en una sola columna. Disponible para archivos con hasta 200 filas de datos.
 - Sin edición, sin nube, sin telemetría: el archivo se mapea en memoria en solo lectura.
+
+## Vista transpuesta
+
+![Vista transpuesta](docs/transpuesto.png)
+
+Con **Transponer** (`Ctrl+T`) las columnas se muestran como filas: `Campo` contiene el nombre de cada columna original y `Fila 1`, `Fila 2`… los valores. Si el archivo es un único registro (como el de la captura, una sola fila con 208 campos), cada valor aparece en una fila bajo la columna `Valor`, sin scroll lateral.
 
 ## Rendimiento
 
@@ -37,8 +44,8 @@ Archivos de hasta 1.000.000 de filas se desplazan de forma continua. Por encima 
 
 - **`memmap2`**: el archivo no se carga ni se copia; se recorre directamente desde el sistema operativo.
 - **Índice de offsets**: una pasada con `memchr` (SIMD) guarda solo el offset de inicio de cada registro (8 bytes por fila). Las filas nunca se analizan por adelantado.
-- **Lectura perezosa**: el frontend pide ventanas de filas (`get_rows`) y el backend parsea únicamente esas filas.
-- **Virtualización propia**: filas de altura fija, solo lo visible (+ margen) está en el DOM, sin librerías de tablas.
+- **Lectura perezosa**: el frontend pide ventanas de filas (`get_rows`, o `get_transposed` en la vista transpuesta) y el backend parsea únicamente esas filas.
+- **Virtualización propia**: filas de altura fija, solo lo visible (+ margen) está en el DOM, sin librerías de tablas. Las filas están memorizadas (`React.memo`), así que al desplazarse solo se montan las nuevas.
 - **Perfil de release**: `opt-level = 3`, LTO, `codegen-units = 1`, `strip`, `panic = "abort"`.
 - **Fuentes empaquetadas** (IBM Plex Sans/Mono) para que la app sea 100 % offline.
 
@@ -82,7 +89,7 @@ csv-viewer/
 │  └─ styles.css            Tema «hoja contable» (papel verde, tinta, lápiz rojo)
 ├─ src-tauri/
 │  ├─ src/csvcore.rs        Núcleo: index(), parse_record(), sniff_delimiter(), tests
-│  ├─ src/lib.rs            Comandos Tauri: open_file, get_rows, startup_path
+│  ├─ src/lib.rs            Comandos Tauri: open_file, get_rows, get_transposed, startup_path
 │  ├─ tauri.conf.json       Ventana, CSP, iconos, asociaciones de archivo
 │  └─ capabilities/         Permisos (solo diálogo de apertura)
 └─ samples/                 Archivos de ejemplo (ventas, inventario cp1252, UTF-16, comillas)
@@ -94,4 +101,5 @@ csv-viewer/
 - Solo lectura.
 - Si el archivo se modifica mientras está abierto, el visor puede mostrar una instantánea inconsistente; vuelve a abrirlo.
 - Los archivos de más de un millón de filas se desplazan en saltos proporcionales (una fila por tick) en lugar de píxel a píxel.
+- La vista transpuesta está limitada a archivos con **hasta 200 filas de datos** (el botón se desactiva en archivos más largos) y no virtualiza en horizontal: con muchas filas originales la tabla transpuesta tendría demasiadas columnas.
 - No es un editor de CSV ni una hoja de cálculo: sin fórmulas, filtros ni exportación.

@@ -11,6 +11,8 @@ export interface FileMeta {
   header: string[];
 }
 
+export type ViewMode = "normal" | "transposed";
+
 export interface RowWindow {
   start: number;
   rows: string[][];

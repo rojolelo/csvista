@@ -51,6 +51,17 @@ export function IconColumns({ size = 15 }: IconProps) {
   );
 }
 
+export function IconTranspose({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <path d="M2.8 5.6h9.6" />
+      <path d="M10 3.2 12.4 5.6 10 8" />
+      <path d="M13.2 10.4H3.6" />
+      <path d="M6 8 3.6 10.4 6 12.8" />
+    </svg>
+  );
+}
+
 export function IconDrop({ size = 40 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" {...stroke} strokeWidth={2}>

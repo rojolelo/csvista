@@ -4,7 +4,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import TableView from "./TableView";
 import type { Sel } from "./TableView";
-import { IconColumns, IconDrop, IconFile, IconFolder, LogoMark } from "./icons";
+import { IconColumns, IconDrop, IconFile, IconFolder, IconTranspose, LogoMark } from "./icons";
 import {
   DELIM_OPTIONS,
   computeWidths,
@@ -16,10 +16,16 @@ import {
   fmtMs,
   gutterWidth,
 } from "./lib/format";
-import type { FileMeta, RowWindow } from "./types";
+import type { FileMeta, RowWindow, ViewMode } from "./types";
 
 /** Tiempo real de indexado de un CSV de 1.000.000 de filas (8 columnas) en este equipo. */
 const BENCH_1M = "59 ms";
+
+/** Máximo de filas de datos para las que se ofrece la vista transpuesta. */
+const TRANSPOSE_MAX_ROWS = 200;
+
+/** Filas que se piden al abrir para calcular anchos y tipos de columna. */
+const SAMPLE_ROWS = 160;
 
 interface ToastState {
   id: number;
@@ -27,8 +33,47 @@ interface ToastState {
   kind: "ok" | "err";
 }
 
+interface ViewDims {
+  rows: number;
+  cols: number;
+}
+
+function canTranspose(m: FileMeta): boolean {
+  return m.rows <= TRANSPOSE_MAX_ROWS;
+}
+
+/**
+ * Cabecera de la vista transpuesta:
+ * - con filas de datos: `Campo | Fila 1 | Fila 2 | ...`
+ * - si el archivo es un único registro: `Valor`
+ */
+function viewHeader(m: FileMeta, mode: ViewMode): string[] {
+  if (mode === "normal") return m.header;
+  if (m.rows === 0) return ["Valor"];
+  const h: string[] = new Array(m.rows + 1);
+  h[0] = "Campo";
+  for (let r = 0; r < m.rows; r++) h[r + 1] = `Fila ${fmtInt(r + 1)}`;
+  return h;
+}
+
+function viewDims(m: FileMeta, mode: ViewMode): ViewDims {
+  if (mode === "normal") return { rows: m.rows, cols: m.cols };
+  return { rows: m.cols, cols: m.rows === 0 ? 1 : m.rows + 1 };
+}
+
+/** Anchos para la vista activa; la columna única «Valor» puede ser más ancha. */
+function viewWidths(header: string[], sample: string[][], cols: number, mode: ViewMode): number[] {
+  if (mode === "transposed" && cols === 1) {
+    return computeWidths(header, sample, cols, 120, 780);
+  }
+  return computeWidths(header, sample, cols);
+}
+
 export default function App() {
   const [meta, setMeta] = useState<FileMeta | null>(null);
+  const [view, setView] = useState<ViewMode>("normal");
+  const [header, setHeader] = useState<string[]>([]);
+  const [dims, setDims] = useState<ViewDims>({ rows: 0, cols: 0 });
   const [fileKey, setFileKey] = useState(0);
   const [initial, setInitial] = useState<RowWindow>({ start: 0, rows: [] });
   const [widths, setWidths] = useState<number[]>([]);
@@ -43,6 +88,9 @@ export default function App() {
 
   const sampleRef = useRef<RowWindow>({ start: 0, rows: [] });
   const metaRef = useRef<FileMeta | null>(null);
+  const viewRef = useRef<ViewMode>("normal");
+  const headerRef = useRef<string[]>([]);
+  const colsRef = useRef(0);
   const toastTimer = useRef<number | undefined>(undefined);
 
   const pushToast = useCallback((msg: string, kind: "ok" | "err" = "ok") => {
@@ -53,27 +101,42 @@ export default function App() {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
+  /** Prepara la tabla (normal o transpuesta) para un archivo ya indexado. */
+  const applyView = useCallback(async (m: FileMeta, mode: ViewMode) => {
+    const hv = viewHeader(m, mode);
+    const d = viewDims(m, mode);
+    const cmd = mode === "transposed" ? "get_transposed" : "get_rows";
+    const sample: RowWindow =
+      d.rows > 0
+        ? await invoke<RowWindow>(cmd, { start: 0, count: Math.min(SAMPLE_ROWS, d.rows) })
+        : { start: 0, rows: [] };
+    headerRef.current = hv;
+    colsRef.current = d.cols;
+    sampleRef.current = sample;
+    viewRef.current = mode;
+    setView(mode);
+    setHeader(hv);
+    setDims(d);
+    setNumericCols(detectNumericColumns(sample.rows, d.cols));
+    setWidths(viewWidths(hv, sample.rows, d.cols, mode));
+    setInitial(sample);
+    setSelection(null);
+    setVisible({ first: 0, last: -1 });
+    setFileKey((k) => k + 1);
+  }, []);
+
   const openPath = useCallback(
     async (path: string, delim: string | null) => {
       setLoading(true);
       try {
         const m = await invoke<FileMeta>("open_file", { path, delimiter: delim });
-        const sample: RowWindow =
-          m.rows > 0
-            ? await invoke<RowWindow>("get_rows", { start: 0, count: Math.min(160, m.rows) })
-            : { start: 0, rows: [] };
-        const numeric = detectNumericColumns(sample.rows, m.cols);
-        const ws = computeWidths(m.header, sample.rows, m.cols);
+        // Mantener la vista transpuesta al cambiar de archivo o separador si tiene sentido.
+        const mode: ViewMode =
+          viewRef.current === "transposed" && canTranspose(m) ? "transposed" : "normal";
+        await applyView(m, mode);
         metaRef.current = m;
-        sampleRef.current = sample;
         setMeta(m);
-        setNumericCols(numeric);
-        setWidths(ws);
-        setInitial(sample);
-        setSelection(null);
         setError(null);
-        setVisible({ first: 0, last: -1 });
-        setFileKey((k) => k + 1);
       } catch (err) {
         const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
         setError(msg);
@@ -82,8 +145,23 @@ export default function App() {
         setLoading(false);
       }
     },
-    [pushToast],
+    [applyView, pushToast],
   );
+
+  const toggleTranspose = useCallback(async () => {
+    const m = metaRef.current;
+    if (!m || !canTranspose(m)) return;
+    const next: ViewMode = viewRef.current === "normal" ? "transposed" : "normal";
+    setLoading(true);
+    try {
+      await applyView(m, next);
+    } catch (err) {
+      const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
+      pushToast(msg, "err");
+    } finally {
+      setLoading(false);
+    }
+  }, [applyView, pushToast]);
 
   const pickFile = useCallback(async () => {
     try {
@@ -144,17 +222,22 @@ export default function App() {
     };
   }, [openPath]);
 
-  // Atajo global Ctrl+O.
+  // Atajos globales: Ctrl+O abrir, Ctrl+T transponer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "o") {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "o") {
         e.preventDefault();
         void pickFile();
+      } else if (key === "t") {
+        e.preventDefault();
+        void toggleTranspose();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pickFile]);
+  }, [pickFile, toggleTranspose]);
 
   const changeDelimiter = (value: string) => {
     setDelimChoice(value);
@@ -176,9 +259,8 @@ export default function App() {
   }, []);
 
   const autofit = (col?: number) => {
-    const m = metaRef.current;
-    if (!m) return;
-    const fresh = computeWidths(m.header, sampleRef.current.rows, m.cols);
+    if (!metaRef.current) return;
+    const fresh = viewWidths(headerRef.current, sampleRef.current.rows, colsRef.current, viewRef.current);
     setWidths((prev) => {
       if (col === undefined) return fresh;
       const next = prev.slice();
@@ -188,16 +270,18 @@ export default function App() {
   };
 
   const leftText = meta
-    ? meta.rows === 0
+    ? dims.rows === 0
       ? "Sin filas de datos"
       : visible.last >= visible.first
-        ? `Filas ${fmtInt(visible.first + 1)}–${fmtInt(visible.last + 1)} de ${fmtInt(meta.rows)}`
-        : `${fmtInt(meta.rows)} filas`
+        ? `Filas ${fmtInt(visible.first + 1)}–${fmtInt(visible.last + 1)} de ${fmtInt(dims.rows)}`
+        : `${fmtInt(dims.rows)} filas`
     : "Sin archivo abierto";
 
   const rightText = meta
-    ? `${fmtInt(meta.cols)} columnas · ${fmtBytes(meta.bytes)} · índice ${fmtMs(meta.buildMs)} · ${meta.encoding} · separador «${delimSymbol(meta.delimiter)}»`
+    ? `${view === "transposed" ? "vista transpuesta · " : ""}${fmtInt(dims.cols)} columnas · ${fmtBytes(meta.bytes)} · índice ${fmtMs(meta.buildMs)} · ${meta.encoding} · separador «${delimSymbol(meta.delimiter)}»`
     : "v1.0 · Solo lectura · Todo local";
+
+  const transposeOk = meta ? canTranspose(meta) : false;
 
   return (
     <div className="app" onContextMenu={(e) => e.preventDefault()}>
@@ -238,6 +322,22 @@ export default function App() {
                 </select>
               </span>
             </label>
+            <button
+              className={`btn-ghost btn-toggle${view === "transposed" ? " active" : ""}`}
+              onClick={() => void toggleTranspose()}
+              disabled={!transposeOk}
+              aria-pressed={view === "transposed"}
+              title={
+                transposeOk
+                  ? view === "transposed"
+                    ? "Volver a la vista normal (Ctrl+T)"
+                    : "Ver cada columna como una fila, cómodo para archivos con pocas filas (Ctrl+T)"
+                  : `Solo disponible para archivos con hasta ${TRANSPOSE_MAX_ROWS} filas de datos`
+              }
+            >
+              <IconTranspose />
+              Transponer
+            </button>
             <button className="btn-ghost" onClick={() => autofit()} title="Ajustar todas las columnas al contenido">
               <IconColumns />
               Ajustar columnas
@@ -255,10 +355,14 @@ export default function App() {
         {meta ? (
           <TableView
             key={fileKey}
-            meta={meta}
+            name={meta.name}
+            view={view}
+            rows={dims.rows}
+            cols={dims.cols}
+            header={header}
             widths={widths}
             numericCols={numericCols}
-            gutterW={gutterWidth(meta.rows)}
+            gutterW={gutterWidth(dims.rows)}
             initialWindow={initial}
             selection={selection}
             onSelect={setSelection}

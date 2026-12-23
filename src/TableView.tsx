@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { FileMeta, RowWindow } from "./types";
+import type { RowWindow, ViewMode } from "./types";
 import { fmtInt } from "./lib/format";
 
 export const ROW_H = 30;
@@ -26,7 +26,12 @@ export interface Sel {
 }
 
 interface Props {
-  meta: FileMeta;
+  /** Nombre mostrado del archivo (solo para accesibilidad). */
+  name: string;
+  view: ViewMode;
+  rows: number;
+  cols: number;
+  header: string[];
   widths: number[];
   numericCols: boolean[];
   gutterW: number;
@@ -61,8 +66,78 @@ async function writeClipboard(text: string): Promise<void> {
   if (!ok) throw new Error("copy failed");
 }
 
+interface RowViewProps {
+  r: number;
+  cells: string[];
+  top: number;
+  width: number;
+  gutterW: number;
+  gutterLabel: string;
+  widths: number[];
+  numericCols: boolean[];
+  /** Columna seleccionada en esta fila, o -1 si la fila no está seleccionada. */
+  selectedCol: number;
+  onCellDown: (row: number, col: number) => void;
+}
+
+/**
+ * Fila memorizada: al desplazarse solo se montan las filas nuevas y no se
+ * vuelven a renderizar las que ya estaban (importante con muchas columnas,
+ * p. ej. en la vista transpuesta).
+ */
+const RowView = memo(function RowView({
+  r,
+  cells,
+  top,
+  width,
+  gutterW,
+  gutterLabel,
+  widths,
+  numericCols,
+  selectedCol,
+  onCellDown,
+}: RowViewProps) {
+  const rowSelected = selectedCol >= 0;
+  return (
+    <div
+      role="row"
+      className={`row${r % 2 === 1 ? " alt" : ""}${rowSelected ? " selrow" : ""}`}
+      style={{ top, width, height: ROW_H }}
+    >
+      <div className="gutter" style={{ width: gutterW }}>
+        {gutterLabel}
+      </div>
+      {widths.map((w, c) => {
+        const selected = selectedCol === c;
+        const value = cells[c] ?? "";
+        return (
+          <div
+            key={c}
+            role="gridcell"
+            aria-selected={selected}
+            className={`cell${numericCols[c] ? " num" : ""}${selected ? " sel" : ""}`}
+            style={{ width: w }}
+            title={value.length > 0 ? value : undefined}
+            onMouseDown={(e) => {
+              if (e.button !== 0) return;
+              e.preventDefault();
+              onCellDown(r, c);
+            }}
+          >
+            <span className="cell-text">{value}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+});
+
 export default function TableView({
-  meta,
+  name,
+  view,
+  rows,
+  cols,
+  header,
   widths,
   numericCols,
   gutterW,
@@ -74,8 +149,7 @@ export default function TableView({
   onVisibleRange,
   onToast,
 }: Props) {
-  const rows = meta.rows;
-  const cols = meta.cols;
+  const fetchCmd = view === "transposed" ? "get_transposed" : "get_rows";
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [viewportH, setViewportH] = useState(0);
@@ -142,14 +216,14 @@ export default function TableView({
     if (count <= 0) return;
 
     const id = ++reqRef.current;
-    invoke<RowWindow>("get_rows", { start, count })
+    invoke<RowWindow>(fetchCmd, { start, count })
       .then((w) => {
         if (reqRef.current !== id) return;
         dataRef.current = w;
         setData(w);
       })
       .catch((e) => onToast(String(e), "err"));
-  }, [firstVis, lastVis, rows, viewH, onToast]);
+  }, [firstVis, lastVis, rows, viewH, onToast, fetchCmd]);
 
   useEffect(() => {
     onVisibleRange(firstVis, lastVis);
@@ -223,6 +297,14 @@ export default function TableView({
     [rows, cols, onSelect, scrollCellIntoView],
   );
 
+  const onCellDown = useCallback(
+    (r: number, c: number) => {
+      onSelect({ row: r, col: c });
+      scrollRef.current?.focus({ preventScroll: true });
+    },
+    [onSelect],
+  );
+
   const copyCell = useCallback(
     async (row: number, col: number) => {
       try {
@@ -231,7 +313,7 @@ export default function TableView({
         if (row >= cur.start && row < cur.start + cur.rows.length) {
           value = cur.rows[row - cur.start]?.[col] ?? "";
         } else {
-          const w = await invoke<RowWindow>("get_rows", { start: row, count: 1 });
+          const w = await invoke<RowWindow>(fetchCmd, { start: row, count: 1 });
           value = w.rows[0]?.[col] ?? "";
         }
         await writeClipboard(value);
@@ -242,7 +324,7 @@ export default function TableView({
         onToast("No se pudo copiar al portapapeles", "err");
       }
     },
-    [onToast],
+    [onToast, fetchCmd],
   );
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -348,7 +430,7 @@ export default function TableView({
       className="sheet"
       tabIndex={0}
       role="grid"
-      aria-label={`Contenido de ${meta.name}`}
+      aria-label={`Contenido de ${name}`}
       aria-rowcount={rows + 1}
       aria-colcount={cols + 1}
       onScroll={onScroll}
@@ -358,19 +440,19 @@ export default function TableView({
       <div className="sheet-inner" style={{ width: totalWidth, height: HEADER_H + totalHeight }}>
         <div className="sheet-head" style={{ height: HEADER_H }}>
           <div className="hgutter" style={{ width: gutterW }} />
-          {meta.header.map((name, c) => (
+          {header.map((label, c) => (
             <div
               key={c}
               className={`hcell${numericCols[c] ? " num" : ""}`}
               style={{ width: widths[c] }}
-              title={name}
+              title={label}
             >
-              <span className="hlabel">{name}</span>
+              <span className="hlabel">{label}</span>
               <div
                 className="hresize"
                 role="separator"
                 aria-orientation="vertical"
-                aria-label={`Cambiar ancho de ${name}`}
+                aria-label={`Cambiar ancho de ${label}`}
                 onPointerDown={startResize(c)}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
@@ -382,43 +464,21 @@ export default function TableView({
         </div>
 
         <div className="rows" style={{ height: totalHeight }}>
-          {rendered.map(({ r, cells, top }) => {
-            const rowSelected = selection?.row === r;
-            return (
-              <div
-                key={r}
-                role="row"
-                className={`row${r % 2 === 1 ? " alt" : ""}${rowSelected ? " selrow" : ""}`}
-                style={{ top, width: totalWidth, height: ROW_H }}
-              >
-                <div className="gutter" style={{ width: gutterW }}>
-                  {fmtInt(r + 1)}
-                </div>
-                {widths.map((w, c) => {
-                  const selected = rowSelected && selection?.col === c;
-                  const value = cells[c] ?? "";
-                  return (
-                    <div
-                      key={c}
-                      role="gridcell"
-                      aria-selected={selected}
-                      className={`cell${numericCols[c] ? " num" : ""}${selected ? " sel" : ""}`}
-                      style={{ width: w }}
-                      title={value.length > 0 ? value : undefined}
-                      onMouseDown={(e) => {
-                        if (e.button !== 0) return;
-                        e.preventDefault();
-                        onSelect({ row: r, col: c });
-                        scrollRef.current?.focus({ preventScroll: true });
-                      }}
-                    >
-                      <span className="cell-text">{value}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
+          {rendered.map(({ r, cells, top }) => (
+            <RowView
+              key={r}
+              r={r}
+              cells={cells}
+              top={top}
+              width={totalWidth}
+              gutterW={gutterW}
+              gutterLabel={fmtInt(r + 1)}
+              widths={widths}
+              numericCols={numericCols}
+              selectedCol={selection && selection.row === r ? selection.col : -1}
+              onCellDown={onCellDown}
+            />
+          ))}
           {rows === 0 && (
             <div className="no-rows">Este archivo solo tiene cabecera: no hay filas de datos.</div>
           )}

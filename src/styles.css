@@ -177,6 +177,32 @@ select {
   background: #e5ebdf;
 }
 
+.btn-ghost:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn-ghost:disabled:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+.btn-toggle.active {
+  background: #e4ebdd;
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+.btn-toggle.active svg {
+  color: var(--red);
+}
+
+.btn-toggle.active:hover {
+  background: #dde6d5;
+  border-color: var(--ink-3);
+}
+
 .file-chip {
   display: flex;
   align-items: center;
@@ -787,7 +813,7 @@ body.col-resizing * {
 
 /* ---------- Adaptación a ventanas estrechas ---------- */
 
-@media (max-width: 1080px) {
+@media (max-width: 1180px) {
   .btn-kbd {
     display: none;
   }
@@ -795,7 +821,13 @@ body.col-resizing * {
     display: none;
   }
   .file-chip {
-    max-width: 200px;
+    max-width: 180px;
+  }
+}
+
+@media (max-width: 980px) {
+  .file-chip {
+    max-width: 120px;
   }
 }
 

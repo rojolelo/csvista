@@ -56,8 +56,18 @@ const MIN_W = 88;
 const MAX_W = 380;
 const SAMPLE_ROWS = 150;
 
-/** Calcula anchos iniciales (o ideales) a partir de la cabecera y unas filas de muestra. */
-export function computeWidths(header: string[], sample: string[][], cols: number): number[] {
+/**
+ * Calcula anchos iniciales (o ideales) a partir de la cabecera y unas filas de
+ * muestra. `maxBodyChars` y `maxWidth` permiten columnas más anchas (se usa en
+ * la vista transpuesta cuando todo el archivo cabe en una sola columna).
+ */
+export function computeWidths(
+  header: string[],
+  sample: string[][],
+  cols: number,
+  maxBodyChars = 46,
+  maxWidth = MAX_W,
+): number[] {
   const widths: number[] = new Array(cols);
   for (let c = 0; c < cols; c++) {
     const name = header[c] ?? "";
@@ -66,10 +76,10 @@ export function computeWidths(header: string[], sample: string[][], cols: number
     for (let r = 0; r < limit; r++) {
       const v = sample[r][c];
       if (!v) continue;
-      const cw = Math.min(v.length, 46) * CHAR_W;
+      const cw = Math.min(v.length, maxBodyChars) * CHAR_W;
       if (cw > w) w = cw;
     }
-    widths[c] = Math.round(Math.max(MIN_W, Math.min(MAX_W, w + CELL_PAD)));
+    widths[c] = Math.round(Math.max(MIN_W, Math.min(maxWidth, w + CELL_PAD)));
   }
   return widths;
 }

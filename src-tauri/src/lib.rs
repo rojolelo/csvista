@@ -218,6 +218,62 @@ async fn get_rows(start: u64, count: u32, state: State<'_, AppState>) -> Result<
     Ok(RowWindow { start, rows })
 }
 
+/// Devuelve filas de la vista transpuesta: cada columna original (empezando
+/// por la cabecera) se convierte en una fila.
+///
+/// - Si hay filas de datos: `[cabecera[c], fila1[c], fila2[c], ...]`.
+/// - Si el archivo solo tiene un registro (sin filas de datos): `[valor]`.
+#[tauri::command]
+async fn get_transposed(
+    start: u64,
+    count: u32,
+    state: State<'_, AppState>,
+) -> Result<RowWindow, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let data = table.source.bytes();
+    let start = start.min(table.cols as u64);
+    let end = start
+        .saturating_add(u64::from(count.min(500)))
+        .min(table.cols as u64);
+    let n = (end - start) as usize;
+    let st = start as usize;
+    let data_rows = table.rows as usize;
+
+    let mut rows: Vec<Vec<String>> = Vec::with_capacity(n);
+    if data_rows == 0 {
+        // Un solo registro: cada campo es una fila de una única columna.
+        for t in st..st + n {
+            rows.push(vec![table.header[t].clone()]);
+        }
+        return Ok(RowWindow { start, rows });
+    }
+
+    for t in st..st + n {
+        let mut row = Vec::with_capacity(1 + data_rows);
+        row.push(table.header[t].clone());
+        rows.push(row);
+    }
+    let mut rec = Vec::new();
+    for r in 0..data_rows {
+        csvcore::parse_record(data, table.offsets[r + 1], table.delim, &mut rec);
+        for (i, t) in (st..st + n).enumerate() {
+            match rec.get(t) {
+                Some(v) => rows[i].push(v.clone()),
+                None => rows[i].push(String::new()),
+            }
+        }
+    }
+    for row in &mut rows {
+        row.resize(1 + data_rows, String::new());
+    }
+    Ok(RowWindow { start, rows })
+}
+
 #[tauri::command]
 fn startup_path(state: State<AppState>) -> Option<String> {
     state.startup.lock().unwrap().clone()
@@ -236,7 +292,12 @@ pub fn run() {
             *state.startup.lock().unwrap() = file;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![open_file, get_rows, startup_path])
+        .invoke_handler(tauri::generate_handler![
+            open_file,
+            get_rows,
+            get_transposed,
+            startup_path
+        ])
         .run(tauri::generate_context!())
         .expect("error al iniciar CSVista");
 }
