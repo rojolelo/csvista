@@ -21,11 +21,6 @@ jobs:
             target: x86_64-pc-windows-msvc
             arch: x64
             bundles: nsis
-          - platform: windows-latest
-            os_name: Windows x86 (32 bits)
-            target: i686-pc-windows-msvc
-            arch: x86
-            bundles: nsis
           - platform: macos-latest
             os_name: macOS Apple Silicon
             target: aarch64-apple-darwin
@@ -82,9 +77,8 @@ jobs:
             ### Descargas
 
             - **Windows x64**: `CSVista___VERSION___x64-setup.exe` (instalador) y `CSVista___VERSION___portable_x64.zip` (portable)
-            - **Windows x86 (32 bits)**: `CSVista___VERSION___x86-setup.exe` (instalador) y `CSVista___VERSION___portable_x86.zip` (portable)
             - **macOS Apple Silicon (arm64)**: `CSVista___VERSION___aarch64.dmg`
-            - **Linux x64 (Ubuntu, Pop!_OS y derivados de Debian/Ubuntu)**: `csvista___VERSION___amd64.deb`
+            - **Linux x64 (Ubuntu, Pop!_OS y derivados de Debian/Ubuntu)**: `CSVista___VERSION___amd64.deb`
 
             ### Notas
 

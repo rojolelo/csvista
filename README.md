@@ -85,9 +85,8 @@ El workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) com
 | Plataforma | Runner | Destino | Archivos generados |
 |---|---|---|---|
 | Windows x64 | `windows-latest` | `x86_64-pc-windows-msvc` | `CSVista_x.y.z_x64-setup.exe` + `CSVista_x.y.z_portable_x64.zip` |
-| Windows x86 (32 bits) | `windows-latest` | `i686-pc-windows-msvc` | `CSVista_x.y.z_x86-setup.exe` + `CSVista_x.y.z_portable_x86.zip` |
 | macOS Apple Silicon | `macos-latest` | `aarch64-apple-darwin` | `CSVista_x.y.z_aarch64.dmg` |
-| Linux x64 (.deb) | `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `csvista_x.y.z_amd64.deb` |
+| Linux x64 (.deb) | `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `CSVista_x.y.z_amd64.deb` |
 
 macOS y Linux **no se pueden compilar desde Windows**: necesitan Xcode/SDK de macOS o las librerías de WebKit de Linux. Por eso la compilación cruzada se hace en GitHub Actions (gratis en repos privados con cuota mensual; los minutos de macOS cuentan ×10 y los de Windows ×2).
 
@@ -108,7 +107,7 @@ También se puede lanzar a mano desde **Actions → Release → Run workflow** (
 Sin CI, cada binario solo se puede generar en su sistema operativo:
 
 ```powershell
-# En Windows (x64; para 32 bits añade --target i686-pc-windows-msvc)
+# En Windows
 npm ci
 npm run tauri build
 # → src-tauri/target/release/bundle/nsis/CSVista_x.y.z_x64-setup.exe
