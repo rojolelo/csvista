@@ -1,0 +1,8 @@
+id,comentario,valor,etiquetas
+1,"Línea uno
+Línea dos con salto incluido","15,50",a;b
+2,"Dijo ""hola"" y se fue","1.234,56","x,y,z"
+3,,,
+4,Campo con punto y coma; dentro,-8,solo
+5,   espacios   ,0,"a,b"
+6,sin comillas,27,extra1,extra2

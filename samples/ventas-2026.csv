@@ -1,0 +1,641 @@
+﻿Factura;Fecha;Cliente;Ciudad;Método de pago;Unidades;Precio unitario;Total;Estado;Notas
+F-1000;21/07/2026;Distribuidora Andino (Lima);Lima, Perú;Efectivo;4;9,90;39,60;Pendiente;
+F-1001;19/05/2026;José Díaz (Quito);Quito, Ecuador;Zelle;17;4,50;76,50;Pendiente;Incluye instalación
+F-1002;10/03/2026;Valentina González;Caracas, Venezuela;Efectivo;23;12,25;281,75;Pendiente;
+F-1003;15/04/2026;Miguel González;Maracaibo, Venezuela;Tarjeta;21;89,90;1.887,90;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1004;29/08/2026;Grupo Central (Lima);Lima, Perú;Efectivo;4;4,50;18,00;Pagada;Incluye instalación
+F-1005;30/08/2025;Servicios Atlántico (Santiago);Santiago, Chile;Pago móvil;13;89,90;1.168,70;Pendiente;"Envío express; embalaje de regalo"
+F-1006;11/01/2025;Logística Ibérica;Valencia, Venezuela;Efectivo;14;39,50;553,00;Pendiente;Entregar antes del mediodía
+F-1007;23/06/2025;Distribuidora del Caribe;Caracas, Venezuela;Tarjeta;24;249,99;5.999,76;Pagada;Incluye instalación
+F-1008;16/03/2026;Valentina Torres (Lima);Lima, Perú;Pago móvil;13;4,50;58,50;Pendiente;
+F-1009;14/01/2025;Carlos Flores;Maracaibo, Venezuela;Zelle;17;12,25;208,25;Anulada;Pendiente de confirmar dirección
+F-1010;23/06/2025;Distribuidora Central (Quito);Quito, Ecuador;Transferencia;23;24,90;572,70;Pagada;
+F-1011;14/10/2025;Valentina González (Ciudad de México);Ciudad de México, México;Transferencia;23;12,25;281,75;Pagada;
+F-1012;14/04/2026;Inversiones Pacífico (Barcelona);Barcelona, España;Pago móvil;7;4,50;31,50;Pagada;
+F-1013;23/09/2026;Comercial Pacífico (Quito);Quito, Ecuador;Efectivo;13;249,99;3.249,87;Anulada;
+F-1014;07/12/2025;Carlos López (Madrid);Madrid, España;Pago móvil;7;39,50;276,50;Pendiente;
+F-1015;09/11/2025;Servicios Central (Lima);Lima, Perú;Pago móvil;23;12,25;281,75;Pendiente;
+F-1016;16/08/2025;Grupo del Sur (Ciudad de México);Ciudad de México, México;Tarjeta;3;9,90;29,70;Pendiente;"Envío express; embalaje de regalo"
+F-1017;20/07/2026;Elena Silva (Barcelona);Barcelona, España;Tarjeta;23;9,90;227,70;Pagada;Cliente pidió factura a nombre de la empresa
+F-1018;06/02/2025;Logística del Caribe;Caracas, Venezuela;Pago móvil;1;249,99;249,99;Pagada;Pendiente de confirmar dirección
+F-1019;07/12/2025;Elena Flores (Lima);Lima, Perú;Transferencia;3;45,42;136,26;Pendiente;
+F-1020;20/06/2025;Grupo Andino (Santiago);Santiago, Chile;Transferencia;20;24,90;498,00;Pagada;Incluye instalación
+F-1021;30/11/2026;Importadora Andino (Barcelona);Barcelona, España;Transferencia;3;24,90;74,70;Anulada;"Envío express; embalaje de regalo"
+F-1022;17/11/2025;Miguel Martínez (Barcelona);Barcelona, España;Tarjeta;6;89,90;539,40;Pagada;Pendiente de confirmar dirección
+F-1023;09/09/2026;Almacenes Andino;Maracaibo, Venezuela;Tarjeta;5;12,25;61,25;Pagada;Cliente pidió factura a nombre de la empresa
+F-1024;02/02/2026;Almacenes Ibérica;Caracas, Venezuela;Efectivo;12;12,25;147,00;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1025;18/07/2026;Grupo Central (Medellín);Medellín, Colombia;Pago móvil;24;4,50;108,00;Pagada;Incluye instalación
+F-1026;22/07/2025;María Castillo;Caracas, Venezuela;Pago móvil;1;4,50;4,50;Pagada;Entregar antes del mediodía
+F-1027;22/05/2025;Lucía López (Barcelona);Barcelona, España;Pago móvil;14;18,00;252,00;Pagada;Cliente pidió factura a nombre de la empresa
+F-1028;27/04/2026;Servicios del Caribe;Maracaibo, Venezuela;Transferencia;19;129,00;2.451,00;Anulada;
+F-1029;07/08/2026;Distribuidora Central (Buenos Aires);Buenos Aires, Argentina;Efectivo;20;249,99;4.999,80;Pendiente;"Envío express; embalaje de regalo"
+F-1030;03/06/2026;Inversiones Pacífico (Madrid);Madrid, España;Transferencia;5;20,70;103,50;Anulada;Descuento del 5 % aplicado por volumen
+F-1031;27/08/2026;Comercial Central (Ciudad de México);Ciudad de México, México;Efectivo;16;4,50;72,00;Anulada;
+F-1032;12/12/2025;Elena Martínez (Ciudad de México);Ciudad de México, México;Transferencia;18;12,25;220,50;Pendiente;
+F-1033;08/12/2026;Andrés Castro;Caracas, Venezuela;Transferencia;8;148,35;1.186,80;Pagada;
+F-1034;16/06/2025;Paula Ruiz (Madrid);Madrid, España;Pago móvil;22;287,49;6.324,78;Pagada;
+F-1035;29/08/2026;Inversiones Andino (Ciudad de México);Ciudad de México, México;Zelle;15;249,99;3.749,85;Pendiente;
+F-1036;28/05/2026;Importadora del Norte (Medellín);Medellín, Colombia;Pago móvil;16;12,25;196,00;Pagada;Entregar antes del mediodía
+F-1037;11/11/2025;Fernando Martínez (Santiago);Santiago, Chile;Zelle;23;12,25;281,75;Pagada;Descuento del 5 % aplicado por volumen
+F-1038;11/05/2025;Diego Rodríguez;Maracaibo, Venezuela;Transferencia;8;103,39;827,12;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1039;13/06/2026;Luis González;Caracas, Venezuela;Zelle;16;39,50;632,00;Pagada;Incluye instalación
+F-1040;13/08/2025;Valentina Díaz (Lima);Lima, Perú;Tarjeta;19;103,39;1.964,41;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1041;12/09/2025;Grupo Ibérica (Bogotá);Bogotá, Colombia;Transferencia;19;18,00;342,00;Pagada;
+F-1042;22/05/2025;Importadora del Caribe (Lima);Lima, Perú;Tarjeta;17;249,99;4.249,83;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1043;06/10/2025;Logística Ibérica (Bogotá);Bogotá, Colombia;Tarjeta;10;249,99;2.499,90;Pendiente;Descuento del 5 % aplicado por volumen
+F-1044;23/01/2026;Valentina Flores;Caracas, Venezuela;Efectivo;10;9,90;99,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1045;24/09/2026;Logística Central (Lima);Lima, Perú;Efectivo;18;103,39;1.861,02;Pagada;Descuento del 5 % aplicado por volumen
+F-1046;10/01/2026;Sofía Torres (Lima);Lima, Perú;Pago móvil;7;24,90;174,30;Pendiente;Descuento del 5 % aplicado por volumen
+F-1047;12/02/2026;Servicios Andino (Santiago);Santiago, Chile;Transferencia;24;14,09;338,16;Pendiente;
+F-1048;20/04/2025;Fernando Pérez (Santiago);Santiago, Chile;Transferencia;16;4,50;72,00;Anulada;Entregar antes del mediodía
+F-1049;17/08/2026;Logística Ibérica (Medellín);Medellín, Colombia;Efectivo;14;20,70;289,80;Pendiente;Descuento del 5 % aplicado por volumen
+F-1050;23/07/2025;Logística del Sur (Barcelona);Barcelona, España;Transferencia;6;24,90;149,40;Anulada;Pendiente de confirmar dirección
+F-1051;09/01/2026;Andrés González (Madrid);Madrid, España;Tarjeta;21;103,39;2.171,19;Anulada;Descuento del 5 % aplicado por volumen
+F-1052;21/02/2025;Logística Andino;Maracaibo, Venezuela;Pago móvil;14;39,50;553,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1053;21/07/2026;Ana Rodríguez (Medellín);Medellín, Colombia;Tarjeta;9;249,99;2.249,91;Pagada;"Envío express; embalaje de regalo"
+F-1054;23/10/2026;Logística Central (Quito);Quito, Ecuador;Zelle;7;39,50;276,50;Anulada;
+F-1055;30/03/2025;Servicios del Caribe;Caracas, Venezuela;Efectivo;21;4,50;94,50;Pendiente;
+F-1056;12/03/2026;Almacenes del Norte (Lima);Lima, Perú;Pago móvil;10;103,39;1.033,90;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1057;03/04/2026;Valentina Ruiz;Valencia, Venezuela;Transferencia;10;67,85;678,50;Pendiente;Descuento del 5 % aplicado por volumen
+F-1058;27/01/2026;Daniela Ramírez (Barcelona);Barcelona, España;Efectivo;18;129,00;2.322,00;Pagada;Incluye instalación
+F-1059;08/09/2026;Almacenes Ibérica;Valencia, Venezuela;Pago móvil;12;9,90;118,80;Pagada;
+F-1060;09/08/2025;Sofía González (Medellín);Medellín, Colombia;Efectivo;24;18,00;432,00;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1061;08/01/2026;Logística Atlántico (Barcelona);Barcelona, España;Zelle;15;18,00;270,00;Pagada;Entregar antes del mediodía
+F-1062;17/06/2026;Inversiones Ibérica (Ciudad de México);Ciudad de México, México;Tarjeta;17;59,00;1.003,00;Pagada;
+F-1063;03/04/2026;Grupo Atlántico;Valencia, Venezuela;Tarjeta;5;9,90;49,50;Pendiente;
+F-1064;19/12/2025;Grupo Andino;Caracas, Venezuela;Transferencia;12;18,00;216,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1065;16/03/2025;Inversiones Atlántico (Bogotá);Bogotá, Colombia;Tarjeta;14;9,90;138,60;Pagada;
+F-1066;13/04/2026;Camila Vargas (Madrid);Madrid, España;Efectivo;2;89,90;179,80;Pagada;
+F-1067;04/05/2026;Servicios Pacífico (Bogotá);Bogotá, Colombia;Tarjeta;20;12,25;245,00;Pendiente;
+F-1068;28/07/2025;Importadora del Sur (Medellín);Medellín, Colombia;Zelle;17;18,00;306,00;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1069;23/06/2026;Comercial Atlántico (Madrid);Madrid, España;Efectivo;7;18,00;126,00;Pendiente;Entregar antes del mediodía
+F-1070;28/07/2025;Almacenes Atlántico (Ciudad de México);Ciudad de México, México;Efectivo;14;129,00;1.806,00;Pagada;Entregar antes del mediodía
+F-1071;08/06/2025;Daniela Flores;Maracaibo, Venezuela;Zelle;8;249,99;1.999,92;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1072;25/11/2026;Carlos Gómez (Madrid);Madrid, España;Transferencia;19;4,50;85,50;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1073;12/10/2025;Almacenes del Sur;Caracas, Venezuela;Transferencia;15;24,90;373,50;Anulada;Descuento del 5 % aplicado por volumen
+F-1074;30/01/2025;Comercial Central;Caracas, Venezuela;Transferencia;11;5,17;56,87;Pendiente;Descuento del 5 % aplicado por volumen
+F-1075;01/07/2025;María Fernández (Madrid);Madrid, España;Transferencia;14;89,90;1.258,60;Anulada;
+F-1076;10/04/2025;Almacenes del Caribe (Medellín);Medellín, Colombia;Tarjeta;24;28,63;687,12;Anulada;
+F-1077;22/10/2025;Elena Sánchez (Ciudad de México);Ciudad de México, México;Tarjeta;12;12,25;147,00;Anulada;Pendiente de confirmar dirección
+F-1078;03/12/2025;Inversiones Central (Quito);Quito, Ecuador;Efectivo;8;9,90;79,20;Pagada;
+F-1079;02/08/2026;Servicios Central (Lima);Lima, Perú;Tarjeta;3;89,90;269,70;Anulada;Cliente pidió factura a nombre de la empresa
+F-1080;23/06/2026;Almacenes Atlántico (Madrid);Madrid, España;Pago móvil;12;20,70;248,40;Pagada;"Envío express; embalaje de regalo"
+F-1081;01/02/2026;Distribuidora Atlántico;Caracas, Venezuela;Pago móvil;20;24,90;498,00;Anulada;
+F-1082;10/06/2026;Almacenes del Sur (Quito);Quito, Ecuador;Transferencia;23;5,17;118,91;Pagada;
+F-1083;23/06/2025;Distribuidora Ibérica;Maracaibo, Venezuela;Zelle;19;18,00;342,00;Pendiente;Pendiente de confirmar dirección
+F-1084;01/12/2025;Luis Castillo;Maracaibo, Venezuela;Efectivo;6;4,50;27,00;Anulada;Incluye instalación
+F-1085;28/04/2025;María Martínez (Santiago);Santiago, Chile;Efectivo;11;24,90;273,90;Pagada;Descuento del 5 % aplicado por volumen
+F-1086;26/04/2026;Ana López (Lima);Lima, Perú;Tarjeta;1;249,99;249,99;Pagada;Pendiente de confirmar dirección
+F-1087;20/01/2025;Carmen Ramírez (Quito);Quito, Ecuador;Tarjeta;9;12,25;110,25;Anulada;"Envío express; embalaje de regalo"
+F-1088;01/01/2026;María Fernández (Buenos Aires);Buenos Aires, Argentina;Efectivo;1;39,50;39,50;Pagada;
+F-1089;15/12/2026;Importadora del Caribe;Maracaibo, Venezuela;Efectivo;16;249,99;3.999,84;Anulada;"Llamar antes de pasar, ""portón azul"""
+F-1090;01/10/2026;Almacenes del Caribe;Maracaibo, Venezuela;Pago móvil;8;103,39;827,12;Anulada;Pendiente de confirmar dirección
+F-1091;12/04/2026;Distribuidora del Norte (Medellín);Medellín, Colombia;Pago móvil;4;89,90;359,60;Pendiente;
+F-1092;02/11/2025;Diego López;Maracaibo, Venezuela;Pago móvil;7;12,25;85,75;Pendiente;"Envío express; embalaje de regalo"
+F-1093;23/09/2026;Pedro Rojas (Ciudad de México);Ciudad de México, México;Transferencia;12;129,00;1.548,00;Pagada;Cliente pidió factura a nombre de la empresa
+F-1094;08/10/2026;Comercial Atlántico (Buenos Aires);Buenos Aires, Argentina;Zelle;4;12,25;49,00;Pagada;Entregar antes del mediodía
+F-1095;04/10/2026;Elena López;Valencia, Venezuela;Zelle;18;249,99;4.499,82;Pendiente;
+F-1096;05/12/2026;Paula López (Barcelona);Barcelona, España;Pago móvil;20;18,00;360,00;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1097;26/04/2026;José Mendoza (Quito);Quito, Ecuador;Tarjeta;13;89,90;1.168,70;Pendiente;
+F-1098;09/12/2026;Carlos Rodríguez (Quito);Quito, Ecuador;Transferencia;20;9,90;198,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1099;30/04/2025;Importadora Andino (Barcelona);Barcelona, España;Transferencia;2;18,00;36,00;Pagada;Entregar antes del mediodía
+F-1100;27/03/2026;Andrés Torres;Maracaibo, Venezuela;Efectivo;22;24,90;547,80;Pagada;Descuento del 5 % aplicado por volumen
+F-1101;30/09/2026;Inversiones Pacífico;Valencia, Venezuela;Pago móvil;11;11,38;125,18;Pagada;
+F-1102;11/10/2026;Elena Gómez (Lima);Lima, Perú;Transferencia;5;4,50;22,50;Pendiente;
+F-1103;06/07/2026;Servicios del Sur (Bogotá);Bogotá, Colombia;Tarjeta;8;67,85;542,80;Pagada;Pendiente de confirmar dirección
+F-1104;17/05/2025;Comercial del Sur (Santiago);Santiago, Chile;Pago móvil;1;103,39;103,39;Pendiente;Descuento del 5 % aplicado por volumen
+F-1105;22/03/2025;Servicios Ibérica;Caracas, Venezuela;Transferencia;23;28,63;658,49;Pagada;Descuento del 5 % aplicado por volumen
+F-1106;20/08/2025;Importadora Andino (Medellín);Medellín, Colombia;Pago móvil;20;12,25;245,00;Pagada;Entregar antes del mediodía
+F-1107;28/07/2025;Importadora Pacífico (Medellín);Medellín, Colombia;Pago móvil;6;9,90;59,40;Pendiente;
+F-1108;04/05/2025;Servicios Atlántico (Lima);Lima, Perú;Tarjeta;24;9,90;237,60;Pagada;Entregar antes del mediodía
+F-1109;22/12/2026;Elena Castillo (Madrid);Madrid, España;Efectivo;21;5,17;108,57;Pagada;Descuento del 5 % aplicado por volumen
+F-1110;07/03/2025;Distribuidora Central;Maracaibo, Venezuela;Zelle;8;18,00;144,00;Pendiente;
+F-1111;31/05/2026;Camila Castro;Valencia, Venezuela;Transferencia;1;9,90;9,90;Pagada;"Envío express; embalaje de regalo"
+F-1112;20/01/2026;Servicios del Norte (Quito);Quito, Ecuador;Efectivo;24;59,00;1.416,00;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1113;09/10/2026;José Ruiz;Valencia, Venezuela;Zelle;19;45,42;862,98;Pendiente;Entregar antes del mediodía
+F-1114;15/06/2026;Servicios del Norte (Madrid);Madrid, España;Tarjeta;22;287,49;6.324,78;Pagada;Entregar antes del mediodía
+F-1115;08/03/2025;Inversiones Andino (Medellín);Medellín, Colombia;Tarjeta;24;39,50;948,00;Pendiente;
+F-1116;19/01/2026;Logística Atlántico (Bogotá);Bogotá, Colombia;Efectivo;2;24,90;49,80;Pagada;Cliente pidió factura a nombre de la empresa
+F-1117;22/04/2026;Comercial del Sur (Lima);Lima, Perú;Transferencia;19;4,50;85,50;Pendiente;Descuento del 5 % aplicado por volumen
+F-1118;21/12/2025;Comercial Ibérica;Valencia, Venezuela;Tarjeta;12;89,90;1.078,80;Pagada;
+F-1119;03/09/2025;Lucía Torres (Lima);Lima, Perú;Pago móvil;7;4,50;31,50;Pagada;Incluye instalación
+F-1120;02/09/2026;Fernando Castillo;Maracaibo, Venezuela;Tarjeta;6;249,99;1.499,94;Pagada;Incluye instalación
+F-1121;22/05/2026;Daniela Silva (Madrid);Madrid, España;Pago móvil;5;4,50;22,50;Pagada;Incluye instalación
+F-1122;17/03/2025;Logística Pacífico;Maracaibo, Venezuela;Zelle;13;4,50;58,50;Anulada;"Envío express; embalaje de regalo"
+F-1123;28/06/2026;Lucía López (Medellín);Medellín, Colombia;Tarjeta;4;249,99;999,96;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1124;11/03/2025;Servicios Pacífico (Madrid);Madrid, España;Transferencia;12;12,25;147,00;Pendiente;Pendiente de confirmar dirección
+F-1125;12/03/2025;Sofía Castillo (Medellín);Medellín, Colombia;Transferencia;3;39,50;118,50;Pendiente;Entregar antes del mediodía
+F-1126;12/07/2025;Elena Silva;Maracaibo, Venezuela;Efectivo;20;59,00;1.180,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1127;04/04/2026;Almacenes Atlántico;Maracaibo, Venezuela;Tarjeta;4;18,00;72,00;Anulada;Pendiente de confirmar dirección
+F-1128;29/11/2026;Importadora del Sur;Caracas, Venezuela;Efectivo;24;287,49;6.899,76;Pendiente;Incluye instalación
+F-1129;22/06/2026;Comercial Atlántico;Valencia, Venezuela;Transferencia;17;28,63;486,71;Pagada;Incluye instalación
+F-1130;25/03/2025;Jorge Díaz (Lima);Lima, Perú;Pago móvil;1;4,50;4,50;Pagada;Cliente pidió factura a nombre de la empresa
+F-1131;21/07/2025;Paula Díaz (Barcelona);Barcelona, España;Efectivo;14;18,00;252,00;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1132;24/08/2026;Lucía Díaz (Buenos Aires);Buenos Aires, Argentina;Pago móvil;8;89,90;719,20;Pagada;Descuento del 5 % aplicado por volumen
+F-1133;10/03/2025;Comercial del Caribe;Caracas, Venezuela;Pago móvil;19;39,50;750,50;Anulada;Incluye instalación
+F-1134;07/06/2026;Miguel Pérez (Buenos Aires);Buenos Aires, Argentina;Transferencia;24;18,00;432,00;Anulada;Incluye instalación
+F-1135;16/09/2026;Grupo Pacífico (Barcelona);Barcelona, España;Transferencia;21;4,50;94,50;Pagada;Descuento del 5 % aplicado por volumen
+F-1136;02/07/2026;María López (Buenos Aires);Buenos Aires, Argentina;Transferencia;3;9,90;29,70;Pendiente;Pendiente de confirmar dirección
+F-1137;10/01/2026;Sofía Sánchez (Barcelona);Barcelona, España;Tarjeta;14;39,50;553,00;Pagada;Pendiente de confirmar dirección
+F-1138;07/09/2025;Servicios Atlántico (Quito);Quito, Ecuador;Tarjeta;21;249,99;5.249,79;Pagada;
+F-1139;27/08/2025;Grupo Andino (Lima);Lima, Perú;Transferencia;7;9,90;69,30;Anulada;Incluye instalación
+F-1140;18/06/2026;Camila Fernández;Caracas, Venezuela;Transferencia;13;39,50;513,50;Pagada;Incluye instalación
+F-1141;09/07/2025;Jorge Ramírez (Madrid);Madrid, España;Zelle;8;89,90;719,20;Anulada;"Llamar antes de pasar, ""portón azul"""
+F-1142;28/09/2026;Sofía Sánchez (Quito);Quito, Ecuador;Tarjeta;13;18,00;234,00;Pendiente;
+F-1143;07/12/2026;Jorge Sánchez (Quito);Quito, Ecuador;Zelle;22;12,25;269,50;Pagada;Cliente pidió factura a nombre de la empresa
+F-1144;29/05/2025;Grupo Pacífico (Buenos Aires);Buenos Aires, Argentina;Zelle;17;148,35;2.521,95;Pendiente;Descuento del 5 % aplicado por volumen
+F-1145;20/08/2025;Distribuidora Central (Ciudad de México);Ciudad de México, México;Transferencia;2;4,50;9,00;Pendiente;Incluye instalación
+F-1146;24/06/2026;Miguel Rodríguez (Buenos Aires);Buenos Aires, Argentina;Efectivo;8;287,49;2.299,92;Pendiente;
+F-1147;26/07/2026;Servicios Ibérica;Valencia, Venezuela;Zelle;9;39,50;355,50;Pagada;
+F-1148;02/07/2026;Comercial del Norte;Caracas, Venezuela;Efectivo;21;9,90;207,90;Pagada;
+F-1149;11/04/2025;Carmen Mendoza;Caracas, Venezuela;Tarjeta;16;9,90;158,40;Pendiente;
+F-1150;12/03/2025;Grupo Atlántico;Caracas, Venezuela;Transferencia;12;14,09;169,08;Pendiente;Entregar antes del mediodía
+F-1151;27/01/2025;Almacenes del Norte;Valencia, Venezuela;Transferencia;13;9,90;128,70;Pagada;
+F-1152;23/03/2026;José Ruiz (Santiago);Santiago, Chile;Tarjeta;18;9,90;178,20;Pagada;
+F-1153;26/09/2025;Logística Pacífico;Maracaibo, Venezuela;Pago móvil;9;89,90;809,10;Pagada;
+F-1154;07/09/2025;Daniela Silva (Quito);Quito, Ecuador;Zelle;14;89,90;1.258,60;Pagada;
+F-1155;15/01/2025;María Silva;Maracaibo, Venezuela;Zelle;12;39,50;474,00;Pagada;Cliente pidió factura a nombre de la empresa
+F-1156;11/04/2026;Ana Díaz;Valencia, Venezuela;Pago móvil;22;249,99;5.499,78;Pendiente;
+F-1157;21/05/2025;Valentina Castillo (Lima);Lima, Perú;Pago móvil;14;28,63;400,82;Pagada;
+F-1158;10/04/2026;Almacenes del Caribe (Bogotá);Bogotá, Colombia;Pago móvil;3;12,25;36,75;Pagada;
+F-1159;12/10/2026;Luis Flores (Quito);Quito, Ecuador;Tarjeta;3;12,25;36,75;Pagada;
+F-1160;15/11/2025;Logística Central (Ciudad de México);Ciudad de México, México;Transferencia;3;129,00;387,00;Pagada;
+F-1161;14/12/2026;Grupo Andino;Caracas, Venezuela;Transferencia;21;24,90;522,90;Pendiente;
+F-1162;23/12/2025;Distribuidora Andino (Barcelona);Barcelona, España;Efectivo;22;89,90;1.977,80;Pagada;Incluye instalación
+F-1163;02/04/2025;Importadora Atlántico (Santiago);Santiago, Chile;Tarjeta;22;249,99;5.499,78;Pendiente;
+F-1164;31/05/2026;Pedro Pérez;Valencia, Venezuela;Zelle;11;12,25;134,75;Pagada;Cliente pidió factura a nombre de la empresa
+F-1165;04/09/2025;Grupo Central (Bogotá);Bogotá, Colombia;Tarjeta;6;14,09;84,54;Pagada;Cliente pidió factura a nombre de la empresa
+F-1166;25/09/2026;Inversiones Atlántico (Santiago);Santiago, Chile;Pago móvil;10;129,00;1.290,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1167;18/04/2025;Almacenes Atlántico;Valencia, Venezuela;Transferencia;2;249,99;499,98;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1168;25/12/2025;María Torres (Santiago);Santiago, Chile;Tarjeta;3;18,00;54,00;Pagada;Incluye instalación
+F-1169;04/07/2025;Importadora Andino (Medellín);Medellín, Colombia;Tarjeta;6;14,09;84,54;Pendiente;"Envío express; embalaje de regalo"
+F-1170;21/08/2026;Almacenes del Caribe (Quito);Quito, Ecuador;Efectivo;11;4,50;49,50;Pagada;Descuento del 5 % aplicado por volumen
+F-1171;17/03/2025;Jorge Mendoza;Caracas, Venezuela;Zelle;8;59,00;472,00;Pagada;"Envío express; embalaje de regalo"
+F-1172;15/04/2025;Lucía Pérez;Maracaibo, Venezuela;Pago móvil;12;67,85;814,20;Pendiente;Pendiente de confirmar dirección
+F-1173;10/06/2025;Paula Gómez (Bogotá);Bogotá, Colombia;Tarjeta;14;14,09;197,26;Pagada;
+F-1174;05/12/2025;Grupo Andino (Medellín);Medellín, Colombia;Efectivo;3;12,25;36,75;Pagada;Cliente pidió factura a nombre de la empresa
+F-1175;28/10/2025;Distribuidora Andino (Buenos Aires);Buenos Aires, Argentina;Efectivo;13;39,50;513,50;Pendiente;
+F-1176;06/12/2026;Distribuidora del Norte (Ciudad de México);Ciudad de México, México;Efectivo;9;103,39;930,51;Anulada;
+F-1177;10/02/2026;Elena Díaz (Buenos Aires);Buenos Aires, Argentina;Transferencia;15;129,00;1.935,00;Pagada;
+F-1178;21/05/2026;Distribuidora Andino (Madrid);Madrid, España;Transferencia;9;24,90;224,10;Pendiente;
+F-1179;01/06/2025;Carmen González;Caracas, Venezuela;Pago móvil;14;89,90;1.258,60;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1180;05/11/2025;Ricardo Silva (Buenos Aires);Buenos Aires, Argentina;Transferencia;11;129,00;1.419,00;Pagada;
+F-1181;19/12/2026;Servicios Andino (Buenos Aires);Buenos Aires, Argentina;Tarjeta;15;45,42;681,30;Pagada;Entregar antes del mediodía
+F-1182;24/04/2026;Distribuidora Ibérica (Barcelona);Barcelona, España;Efectivo;4;129,00;516,00;Pendiente;
+F-1183;07/08/2025;Inversiones Pacífico (Lima);Lima, Perú;Zelle;2;39,50;79,00;Pagada;Entregar antes del mediodía
+F-1184;11/03/2026;Logística del Caribe;Caracas, Venezuela;Transferencia;18;24,90;448,20;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1185;07/09/2026;Inversiones Ibérica (Santiago);Santiago, Chile;Efectivo;5;24,90;124,50;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1186;09/04/2025;Logística del Caribe (Lima);Lima, Perú;Transferencia;23;39,50;908,50;Pagada;
+F-1187;01/10/2025;Inversiones Pacífico (Ciudad de México);Ciudad de México, México;Transferencia;22;129,00;2.838,00;Pagada;"Envío express; embalaje de regalo"
+F-1188;18/02/2026;Sofía García (Barcelona);Barcelona, España;Efectivo;9;28,63;257,67;Anulada;Cliente pidió factura a nombre de la empresa
+F-1189;15/04/2025;Servicios del Sur (Bogotá);Bogotá, Colombia;Transferencia;7;89,90;629,30;Pagada;Entregar antes del mediodía
+F-1190;29/04/2025;Miguel Fernández (Santiago);Santiago, Chile;Tarjeta;7;129,00;903,00;Pagada;"Envío express; embalaje de regalo"
+F-1191;26/02/2026;Logística del Caribe (Quito);Quito, Ecuador;Efectivo;23;249,99;5.749,77;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1192;25/07/2026;Diego Flores;Valencia, Venezuela;Efectivo;6;129,00;774,00;Pendiente;"Envío express; embalaje de regalo"
+F-1193;09/10/2026;María Gómez (Santiago);Santiago, Chile;Pago móvil;10;9,90;99,00;Pendiente;"Envío express; embalaje de regalo"
+F-1194;20/02/2026;Ricardo González (Lima);Lima, Perú;Pago móvil;18;129,00;2.322,00;Anulada;Entregar antes del mediodía
+F-1195;04/10/2025;María Martínez (Buenos Aires);Buenos Aires, Argentina;Tarjeta;9;24,90;224,10;Pendiente;
+F-1196;07/08/2025;Jorge Martínez (Barcelona);Barcelona, España;Tarjeta;2;12,25;24,50;Pagada;"Envío express; embalaje de regalo"
+F-1197;28/04/2026;Logística Central;Caracas, Venezuela;Tarjeta;11;249,99;2.749,89;Anulada;Descuento del 5 % aplicado por volumen
+F-1198;06/03/2025;Carmen Torres;Caracas, Venezuela;Pago móvil;21;12,25;257,25;Anulada;Descuento del 5 % aplicado por volumen
+F-1199;08/06/2026;Servicios Pacífico (Santiago);Santiago, Chile;Efectivo;13;129,00;1.677,00;Anulada;
+F-1200;20/01/2026;Logística Pacífico (Quito);Quito, Ecuador;Zelle;22;129,00;2.838,00;Anulada;Incluye instalación
+F-1201;15/08/2026;Camila Vargas (Quito);Quito, Ecuador;Pago móvil;5;14,09;70,45;Pagada;
+F-1202;12/07/2025;Servicios del Norte;Valencia, Venezuela;Zelle;7;287,49;2.012,43;Anulada;Entregar antes del mediodía
+F-1203;09/07/2026;Valentina Castro (Barcelona);Barcelona, España;Pago móvil;7;12,25;85,75;Pendiente;
+F-1204;11/05/2026;Ricardo Mendoza (Quito);Quito, Ecuador;Efectivo;22;4,50;99,00;Anulada;"Envío express; embalaje de regalo"
+F-1205;27/01/2026;Almacenes del Caribe (Barcelona);Barcelona, España;Transferencia;12;129,00;1.548,00;Pendiente;Descuento del 5 % aplicado por volumen
+F-1206;10/08/2026;Almacenes Atlántico (Lima);Lima, Perú;Zelle;3;5,17;15,51;Pendiente;
+F-1207;22/11/2026;Distribuidora Ibérica;Caracas, Venezuela;Pago móvil;4;14,09;56,36;Pagada;Descuento del 5 % aplicado por volumen
+F-1208;01/08/2026;Carlos Vargas (Ciudad de México);Ciudad de México, México;Efectivo;3;129,00;387,00;Pagada;
+F-1209;17/03/2026;Jorge Sánchez (Santiago);Santiago, Chile;Tarjeta;2;59,00;118,00;Anulada;
+F-1210;13/08/2025;Jorge Castillo;Caracas, Venezuela;Tarjeta;5;4,50;22,50;Pagada;
+F-1211;05/01/2026;Almacenes Pacífico (Barcelona);Barcelona, España;Transferencia;2;12,25;24,50;Pendiente;
+F-1212;22/01/2025;Servicios Ibérica (Santiago);Santiago, Chile;Tarjeta;14;12,25;171,50;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1213;01/01/2026;Pedro Rodríguez (Bogotá);Bogotá, Colombia;Transferencia;20;18,00;360,00;Pagada;Cliente pidió factura a nombre de la empresa
+F-1214;30/04/2025;Diego Castro;Valencia, Venezuela;Transferencia;14;249,99;3.499,86;Pagada;Entregar antes del mediodía
+F-1215;20/02/2025;Miguel López (Quito);Quito, Ecuador;Pago móvil;10;18,00;180,00;Pagada;Pendiente de confirmar dirección
+F-1216;30/11/2026;Inversiones Atlántico;Valencia, Venezuela;Efectivo;16;287,49;4.599,84;Pendiente;
+F-1217;24/08/2025;Inversiones Andino (Medellín);Medellín, Colombia;Tarjeta;7;4,50;31,50;Anulada;"Llamar antes de pasar, ""portón azul"""
+F-1218;09/09/2025;Distribuidora Central (Santiago);Santiago, Chile;Tarjeta;21;24,90;522,90;Pendiente;Pendiente de confirmar dirección
+F-1219;08/03/2025;Andrés García (Barcelona);Barcelona, España;Efectivo;8;287,49;2.299,92;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1220;01/10/2026;Sofía Torres;Caracas, Venezuela;Pago móvil;21;12,25;257,25;Pagada;Incluye instalación
+F-1221;18/10/2025;Distribuidora del Sur (Ciudad de México);Ciudad de México, México;Efectivo;2;5,17;10,34;Anulada;
+F-1222;31/03/2026;Logística Central (Madrid);Madrid, España;Tarjeta;22;12,25;269,50;Pendiente;Incluye instalación
+F-1223;03/12/2026;Miguel Silva;Caracas, Venezuela;Transferencia;20;4,50;90,00;Anulada;"Envío express; embalaje de regalo"
+F-1224;13/01/2025;Inversiones Andino (Bogotá);Bogotá, Colombia;Efectivo;9;59,00;531,00;Pendiente;
+F-1225;14/05/2026;Inversiones Andino;Caracas, Venezuela;Tarjeta;2;39,50;79,00;Pagada;Pendiente de confirmar dirección
+F-1226;23/07/2025;Comercial Pacífico (Quito);Quito, Ecuador;Pago móvil;18;18,00;324,00;Pagada;Cliente pidió factura a nombre de la empresa
+F-1227;24/07/2025;Servicios Central;Maracaibo, Venezuela;Pago móvil;21;18,00;378,00;Pagada;
+F-1228;01/09/2026;Valentina López;Maracaibo, Venezuela;Tarjeta;10;11,38;113,80;Pagada;Pendiente de confirmar dirección
+F-1229;09/03/2026;Jorge Rodríguez (Quito);Quito, Ecuador;Efectivo;9;18,00;162,00;Pagada;
+F-1230;02/01/2026;Daniela Rojas;Maracaibo, Venezuela;Tarjeta;14;129,00;1.806,00;Pendiente;Pendiente de confirmar dirección
+F-1231;25/11/2026;Inversiones Ibérica (Lima);Lima, Perú;Transferencia;13;249,99;3.249,87;Pagada;
+F-1232;15/04/2025;Logística del Caribe (Ciudad de México);Ciudad de México, México;Tarjeta;20;12,25;245,00;Pagada;Entregar antes del mediodía
+F-1233;16/06/2025;Comercial Pacífico (Lima);Lima, Perú;Zelle;6;59,00;354,00;Pagada;
+F-1234;15/09/2025;Valentina Rojas (Madrid);Madrid, España;Pago móvil;11;67,85;746,35;Pagada;
+F-1235;25/06/2026;Logística Central (Barcelona);Barcelona, España;Transferencia;4;14,09;56,36;Pagada;Incluye instalación
+F-1236;10/07/2026;Servicios del Sur;Maracaibo, Venezuela;Pago móvil;10;24,90;249,00;Pendiente;Pendiente de confirmar dirección
+F-1237;01/06/2025;Carmen Rojas (Lima);Lima, Perú;Transferencia;3;148,35;445,05;Anulada;Incluye instalación
+F-1238;14/01/2025;Distribuidora del Norte;Caracas, Venezuela;Tarjeta;17;9,90;168,30;Anulada;Descuento del 5 % aplicado por volumen
+F-1239;02/11/2026;Camila Silva (Bogotá);Bogotá, Colombia;Efectivo;18;59,00;1.062,00;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1240;12/09/2026;Carlos Pérez (Barcelona);Barcelona, España;Tarjeta;8;148,35;1.186,80;Pendiente;Descuento del 5 % aplicado por volumen
+F-1241;09/07/2025;Luis González;Valencia, Venezuela;Pago móvil;10;148,35;1.483,50;Anulada;"Envío express; embalaje de regalo"
+F-1242;18/06/2025;Almacenes Pacífico;Caracas, Venezuela;Pago móvil;6;129,00;774,00;Pagada;
+F-1243;22/05/2026;Luis Gómez (Bogotá);Bogotá, Colombia;Transferencia;10;9,90;99,00;Pagada;
+F-1244;21/11/2026;Miguel Silva (Quito);Quito, Ecuador;Efectivo;17;39,50;671,50;Pendiente;
+F-1245;18/02/2026;Almacenes Ibérica (Medellín);Medellín, Colombia;Transferencia;9;103,39;930,51;Pagada;Cliente pidió factura a nombre de la empresa
+F-1246;05/05/2025;Ricardo Castro (Madrid);Madrid, España;Transferencia;9;39,50;355,50;Pagada;Entregar antes del mediodía
+F-1247;30/08/2026;José Vargas (Bogotá);Bogotá, Colombia;Transferencia;13;12,25;159,25;Pagada;
+F-1248;15/04/2026;Importadora del Norte (Buenos Aires);Buenos Aires, Argentina;Efectivo;1;59,00;59,00;Anulada;
+F-1249;11/07/2025;Logística Central (Barcelona);Barcelona, España;Efectivo;14;9,90;138,60;Pagada;Descuento del 5 % aplicado por volumen
+F-1250;20/08/2025;Inversiones del Norte;Maracaibo, Venezuela;Pago móvil;21;148,35;3.115,35;Pagada;Descuento del 5 % aplicado por volumen
+F-1251;16/08/2025;Sofía García;Valencia, Venezuela;Pago móvil;11;9,90;108,90;Pagada;"Envío express; embalaje de regalo"
+F-1252;22/08/2025;Sofía Rojas;Maracaibo, Venezuela;Zelle;2;59,00;118,00;Pendiente;Entregar antes del mediodía
+F-1253;07/10/2025;Grupo del Norte;Maracaibo, Venezuela;Pago móvil;21;4,50;94,50;Anulada;Cliente pidió factura a nombre de la empresa
+F-1254;15/10/2026;Distribuidora del Sur (Quito);Quito, Ecuador;Pago móvil;24;249,99;5.999,76;Pagada;
+F-1255;07/11/2026;Distribuidora Ibérica (Medellín);Medellín, Colombia;Pago móvil;15;9,90;148,50;Pagada;Descuento del 5 % aplicado por volumen
+F-1256;29/09/2025;Servicios Ibérica (Medellín);Medellín, Colombia;Zelle;15;39,50;592,50;Pagada;
+F-1257;13/12/2025;Distribuidora del Caribe (Lima);Lima, Perú;Tarjeta;20;12,25;245,00;Anulada;
+F-1258;16/06/2025;Importadora Atlántico (Medellín);Medellín, Colombia;Efectivo;7;9,90;69,30;Pagada;Entregar antes del mediodía
+F-1259;23/07/2025;Inversiones del Caribe;Valencia, Venezuela;Transferencia;24;4,50;108,00;Pendiente;Incluye instalación
+F-1260;06/11/2026;Distribuidora Pacífico (Bogotá);Bogotá, Colombia;Tarjeta;20;59,00;1.180,00;Pendiente;
+F-1261;03/02/2025;Fernando Castillo;Caracas, Venezuela;Pago móvil;8;24,90;199,20;Pagada;Entregar antes del mediodía
+F-1262;09/07/2025;Servicios Andino (Quito);Quito, Ecuador;Zelle;4;129,00;516,00;Pendiente;
+F-1263;10/12/2025;Inversiones del Norte (Santiago);Santiago, Chile;Tarjeta;21;9,90;207,90;Pagada;"Envío express; embalaje de regalo"
+F-1264;07/01/2026;Inversiones Pacífico (Ciudad de México);Ciudad de México, México;Pago móvil;18;129,00;2.322,00;Anulada;"Envío express; embalaje de regalo"
+F-1265;07/01/2025;Pedro Fernández (Medellín);Medellín, Colombia;Efectivo;4;4,50;18,00;Pagada;
+F-1266;11/03/2025;Lucía Rojas (Madrid);Madrid, España;Efectivo;9;24,90;224,10;Pendiente;
+F-1267;05/03/2025;Logística Ibérica (Santiago);Santiago, Chile;Tarjeta;6;249,99;1.499,94;Pagada;Pendiente de confirmar dirección
+F-1268;21/06/2025;María Vargas (Lima);Lima, Perú;Zelle;4;4,50;18,00;Anulada;Entregar antes del mediodía
+F-1269;28/11/2026;Logística Central (Bogotá);Bogotá, Colombia;Pago móvil;19;18,00;342,00;Pendiente;
+F-1270;28/01/2025;Inversiones Central (Santiago);Santiago, Chile;Transferencia;7;59,00;413,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1271;02/06/2026;Servicios Andino (Santiago);Santiago, Chile;Pago móvil;21;129,00;2.709,00;Pagada;Pendiente de confirmar dirección
+F-1272;08/06/2026;Distribuidora del Norte;Maracaibo, Venezuela;Transferencia;20;59,00;1.180,00;Pendiente;Descuento del 5 % aplicado por volumen
+F-1273;24/02/2026;Elena Ramírez (Santiago);Santiago, Chile;Transferencia;11;24,90;273,90;Pagada;Cliente pidió factura a nombre de la empresa
+F-1274;11/09/2025;Luis Gómez;Maracaibo, Venezuela;Zelle;10;24,90;249,00;Pendiente;
+F-1275;04/09/2026;Inversiones Ibérica (Santiago);Santiago, Chile;Transferencia;14;103,39;1.447,46;Pagada;
+F-1276;25/09/2025;Logística del Norte (Medellín);Medellín, Colombia;Pago móvil;18;9,90;178,20;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1277;01/09/2025;Carlos Díaz (Medellín);Medellín, Colombia;Efectivo;22;4,50;99,00;Pendiente;Pendiente de confirmar dirección
+F-1278;01/11/2025;Distribuidora Andino (Medellín);Medellín, Colombia;Transferencia;1;24,90;24,90;Pendiente;
+F-1279;30/12/2025;Almacenes Pacífico (Santiago);Santiago, Chile;Efectivo;3;9,90;29,70;Pagada;Pendiente de confirmar dirección
+F-1280;19/12/2025;Inversiones Ibérica (Quito);Quito, Ecuador;Zelle;17;59,00;1.003,00;Pendiente;Entregar antes del mediodía
+F-1281;25/07/2025;Importadora Central (Lima);Lima, Perú;Zelle;5;59,00;295,00;Anulada;Incluye instalación
+F-1282;01/11/2026;Grupo del Norte;Caracas, Venezuela;Pago móvil;15;89,90;1.348,50;Pagada;Descuento del 5 % aplicado por volumen
+F-1283;01/10/2026;Diego Díaz;Valencia, Venezuela;Pago móvil;15;59,00;885,00;Pagada;
+F-1284;27/04/2026;Inversiones Central (Bogotá);Bogotá, Colombia;Tarjeta;13;59,00;767,00;Pendiente;Pendiente de confirmar dirección
+F-1285;09/12/2025;Miguel Gómez (Ciudad de México);Ciudad de México, México;Zelle;18;18,00;324,00;Pagada;
+F-1286;12/10/2026;Grupo Central (Ciudad de México);Ciudad de México, México;Tarjeta;21;9,90;207,90;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1287;12/08/2025;Comercial Central (Barcelona);Barcelona, España;Zelle;10;9,90;99,00;Pendiente;Incluye instalación
+F-1288;18/12/2025;Carmen Fernández (Quito);Quito, Ecuador;Pago móvil;3;89,90;269,70;Pendiente;Descuento del 5 % aplicado por volumen
+F-1289;04/07/2025;Distribuidora del Norte (Ciudad de México);Ciudad de México, México;Zelle;9;249,99;2.249,91;Pagada;
+F-1290;05/09/2026;Daniela Silva (Barcelona);Barcelona, España;Efectivo;22;12,25;269,50;Anulada;Entregar antes del mediodía
+F-1291;07/01/2025;María Martínez (Madrid);Madrid, España;Transferencia;12;11,38;136,56;Pendiente;Incluye instalación
+F-1292;01/04/2025;Camila Rodríguez (Madrid);Madrid, España;Pago móvil;4;287,49;1.149,96;Pagada;
+F-1293;29/08/2025;Grupo Andino (Ciudad de México);Ciudad de México, México;Pago móvil;2;39,50;79,00;Pendiente;Descuento del 5 % aplicado por volumen
+F-1294;17/11/2025;Logística Ibérica (Ciudad de México);Ciudad de México, México;Transferencia;13;39,50;513,50;Anulada;"Envío express; embalaje de regalo"
+F-1295;02/09/2025;Grupo del Caribe (Medellín);Medellín, Colombia;Zelle;5;129,00;645,00;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1296;09/01/2025;Distribuidora del Norte (Lima);Lima, Perú;Zelle;24;249,99;5.999,76;Pagada;Pendiente de confirmar dirección
+F-1297;01/04/2025;Importadora del Norte (Bogotá);Bogotá, Colombia;Zelle;20;249,99;4.999,80;Anulada;Incluye instalación
+F-1298;19/02/2025;Distribuidora del Caribe (Medellín);Medellín, Colombia;Tarjeta;1;18,00;18,00;Pagada;Cliente pidió factura a nombre de la empresa
+F-1299;12/09/2026;Sofía Mendoza (Santiago);Santiago, Chile;Pago móvil;15;4,50;67,50;Pagada;Descuento del 5 % aplicado por volumen
+F-1300;20/05/2025;Servicios del Caribe (Medellín);Medellín, Colombia;Pago móvil;7;249,99;1.749,93;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1301;08/09/2025;José García;Caracas, Venezuela;Pago móvil;7;4,50;31,50;Pagada;
+F-1302;28/03/2025;Camila Vargas;Caracas, Venezuela;Transferencia;6;249,99;1.499,94;Anulada;Entregar antes del mediodía
+F-1303;08/02/2025;Grupo Ibérica (Buenos Aires);Buenos Aires, Argentina;Transferencia;14;59,00;826,00;Pagada;"Envío express; embalaje de regalo"
+F-1304;05/12/2025;Andrés Vargas (Buenos Aires);Buenos Aires, Argentina;Tarjeta;21;129,00;2.709,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1305;10/10/2026;Jorge Mendoza (Barcelona);Barcelona, España;Tarjeta;15;89,90;1.348,50;Pendiente;Pendiente de confirmar dirección
+F-1306;21/11/2025;Almacenes del Caribe (Lima);Lima, Perú;Transferencia;5;12,25;61,25;Anulada;Descuento del 5 % aplicado por volumen
+F-1307;23/10/2025;Logística Andino;Caracas, Venezuela;Zelle;6;103,39;620,34;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1308;18/10/2026;Distribuidora Pacífico (Medellín);Medellín, Colombia;Tarjeta;20;4,50;90,00;Pendiente;"Envío express; embalaje de regalo"
+F-1309;23/10/2026;Distribuidora Central;Valencia, Venezuela;Zelle;14;39,50;553,00;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1310;25/07/2026;Logística Central;Valencia, Venezuela;Pago móvil;8;11,38;91,04;Anulada;Descuento del 5 % aplicado por volumen
+F-1311;04/12/2025;Comercial del Norte (Bogotá);Bogotá, Colombia;Zelle;12;14,09;169,08;Pagada;Descuento del 5 % aplicado por volumen
+F-1312;12/06/2026;Miguel Flores (Buenos Aires);Buenos Aires, Argentina;Transferencia;11;129,00;1.419,00;Pagada;
+F-1313;12/12/2026;Distribuidora Atlántico;Valencia, Venezuela;Zelle;9;9,90;89,10;Pendiente;Pendiente de confirmar dirección
+F-1314;05/12/2025;Servicios del Sur (Madrid);Madrid, España;Transferencia;1;249,99;249,99;Pagada;
+F-1315;05/03/2026;Almacenes del Caribe;Valencia, Venezuela;Transferencia;17;12,25;208,25;Pagada;Incluye instalación
+F-1316;21/02/2026;Ricardo Ramírez;Valencia, Venezuela;Zelle;19;249,99;4.749,81;Pagada;Cliente pidió factura a nombre de la empresa
+F-1317;30/05/2026;Importadora Pacífico (Santiago);Santiago, Chile;Zelle;4;18,00;72,00;Pendiente;"Envío express; embalaje de regalo"
+F-1318;28/10/2026;Daniela Ruiz;Maracaibo, Venezuela;Efectivo;13;249,99;3.249,87;Anulada;Entregar antes del mediodía
+F-1319;22/06/2025;Carlos Castillo (Medellín);Medellín, Colombia;Pago móvil;8;89,90;719,20;Pagada;Cliente pidió factura a nombre de la empresa
+F-1320;21/07/2026;Comercial del Sur (Barcelona);Barcelona, España;Efectivo;14;12,25;171,50;Pagada;Entregar antes del mediodía
+F-1321;28/07/2025;Importadora Ibérica (Santiago);Santiago, Chile;Zelle;17;129,00;2.193,00;Anulada;
+F-1322;07/09/2025;Distribuidora Pacífico (Buenos Aires);Buenos Aires, Argentina;Efectivo;3;249,99;749,97;Pagada;"Envío express; embalaje de regalo"
+F-1323;13/03/2026;Pedro Gómez (Buenos Aires);Buenos Aires, Argentina;Tarjeta;9;12,25;110,25;Pagada;Descuento del 5 % aplicado por volumen
+F-1324;01/01/2025;Distribuidora Pacífico;Maracaibo, Venezuela;Tarjeta;20;28,63;572,60;Pendiente;Pendiente de confirmar dirección
+F-1325;15/12/2025;Paula Flores (Santiago);Santiago, Chile;Transferencia;20;4,50;90,00;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1326;12/07/2025;Ana Silva (Medellín);Medellín, Colombia;Transferencia;16;129,00;2.064,00;Pendiente;Incluye instalación
+F-1327;21/10/2026;Grupo del Norte (Lima);Lima, Perú;Tarjeta;24;59,00;1.416,00;Pagada;
+F-1328;26/12/2025;Logística del Norte;Valencia, Venezuela;Pago móvil;2;9,90;19,80;Pagada;
+F-1329;28/08/2025;Elena Pérez (Buenos Aires);Buenos Aires, Argentina;Pago móvil;7;249,99;1.749,93;Pagada;
+F-1330;03/06/2025;Elena Pérez (Madrid);Madrid, España;Efectivo;1;28,63;28,63;Pagada;
+F-1331;08/10/2026;Carlos Gómez (Lima);Lima, Perú;Transferencia;7;18,00;126,00;Anulada;
+F-1332;15/10/2026;Grupo Pacífico (Santiago);Santiago, Chile;Zelle;8;287,49;2.299,92;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1333;06/06/2026;Grupo del Norte;Caracas, Venezuela;Zelle;24;103,39;2.481,36;Anulada;Cliente pidió factura a nombre de la empresa
+F-1334;24/02/2026;Andrés Ramírez;Caracas, Venezuela;Zelle;6;24,90;149,40;Pagada;
+F-1335;25/04/2025;Grupo del Sur (Madrid);Madrid, España;Transferencia;16;4,50;72,00;Pendiente;
+F-1336;11/08/2026;Logística Central (Buenos Aires);Buenos Aires, Argentina;Pago móvil;15;59,00;885,00;Pagada;
+F-1337;09/05/2026;Importadora Andino (Barcelona);Barcelona, España;Transferencia;4;12,25;49,00;Anulada;
+F-1338;17/05/2026;Servicios Pacífico (Barcelona);Barcelona, España;Transferencia;24;59,00;1.416,00;Pagada;Entregar antes del mediodía
+F-1339;27/08/2025;José López (Buenos Aires);Buenos Aires, Argentina;Zelle;8;4,50;36,00;Pagada;
+F-1340;27/05/2025;Importadora Pacífico (Medellín);Medellín, Colombia;Tarjeta;10;59,00;590,00;Anulada;
+F-1341;30/08/2025;Comercial Central;Maracaibo, Venezuela;Tarjeta;7;4,50;31,50;Pagada;Entregar antes del mediodía
+F-1342;22/11/2026;Logística del Caribe (Ciudad de México);Ciudad de México, México;Pago móvil;22;9,90;217,80;Anulada;Pendiente de confirmar dirección
+F-1343;25/11/2026;Logística del Caribe (Quito);Quito, Ecuador;Tarjeta;2;18,00;36,00;Pendiente;Incluye instalación
+F-1344;30/03/2026;Almacenes Andino (Bogotá);Bogotá, Colombia;Efectivo;19;12,25;232,75;Anulada;"Llamar antes de pasar, ""portón azul"""
+F-1345;27/01/2026;Inversiones Ibérica (Medellín);Medellín, Colombia;Tarjeta;20;9,90;198,00;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1346;20/11/2026;Sofía González (Bogotá);Bogotá, Colombia;Tarjeta;19;12,25;232,75;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1347;15/10/2025;Carmen Castro (Lima);Lima, Perú;Pago móvil;16;4,50;72,00;Anulada;Pendiente de confirmar dirección
+F-1348;07/03/2025;Grupo del Caribe (Santiago);Santiago, Chile;Tarjeta;1;89,90;89,90;Pagada;Incluye instalación
+F-1349;26/01/2025;Servicios del Sur (Madrid);Madrid, España;Pago móvil;8;20,70;165,60;Pagada;Incluye instalación
+F-1350;22/02/2026;Distribuidora Andino (Santiago);Santiago, Chile;Transferencia;16;249,99;3.999,84;Pagada;Descuento del 5 % aplicado por volumen
+F-1351;15/12/2025;Comercial Ibérica (Bogotá);Bogotá, Colombia;Transferencia;4;45,42;181,68;Pagada;"Envío express; embalaje de regalo"
+F-1352;24/06/2026;Sofía Vargas;Valencia, Venezuela;Tarjeta;13;12,25;159,25;Pendiente;
+F-1353;08/09/2026;Servicios Central (Quito);Quito, Ecuador;Zelle;19;39,50;750,50;Pendiente;"Envío express; embalaje de regalo"
+F-1354;12/06/2026;Comercial del Sur (Bogotá);Bogotá, Colombia;Transferencia;7;12,25;85,75;Pagada;Descuento del 5 % aplicado por volumen
+F-1355;06/07/2026;Inversiones del Caribe (Ciudad de México);Ciudad de México, México;Efectivo;23;148,35;3.412,05;Anulada;Cliente pidió factura a nombre de la empresa
+F-1356;23/06/2026;Jorge Silva (Ciudad de México);Ciudad de México, México;Tarjeta;1;45,42;45,42;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1357;05/09/2025;Importadora del Sur;Maracaibo, Venezuela;Efectivo;14;28,63;400,82;Pendiente;Incluye instalación
+F-1358;04/05/2026;Grupo Ibérica;Maracaibo, Venezuela;Efectivo;5;249,99;1.249,95;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1359;29/04/2025;Logística del Caribe (Lima);Lima, Perú;Pago móvil;11;129,00;1.419,00;Pagada;
+F-1360;24/01/2026;Logística Atlántico (Buenos Aires);Buenos Aires, Argentina;Tarjeta;1;24,90;24,90;Pagada;
+F-1361;27/07/2026;Sofía Ramírez (Ciudad de México);Ciudad de México, México;Transferencia;6;59,00;354,00;Pagada;
+F-1362;04/09/2025;Luis González (Madrid);Madrid, España;Pago móvil;11;249,99;2.749,89;Pagada;
+F-1363;23/02/2026;Miguel Castillo (Barcelona);Barcelona, España;Efectivo;5;11,38;56,90;Pagada;
+F-1364;09/07/2026;Lucía Pérez (Quito);Quito, Ecuador;Efectivo;21;59,00;1.239,00;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1365;29/09/2026;Jorge Vargas (Barcelona);Barcelona, España;Transferencia;23;59,00;1.357,00;Pagada;Incluye instalación
+F-1366;15/01/2025;María Mendoza (Medellín);Medellín, Colombia;Transferencia;18;39,50;711,00;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1367;17/08/2026;Lucía Pérez (Bogotá);Bogotá, Colombia;Efectivo;9;129,00;1.161,00;Pagada;
+F-1368;31/08/2026;Paula Castillo (Santiago);Santiago, Chile;Efectivo;15;249,99;3.749,85;Pagada;Descuento del 5 % aplicado por volumen
+F-1369;31/12/2025;Sofía García (Buenos Aires);Buenos Aires, Argentina;Zelle;11;129,00;1.419,00;Pagada;
+F-1370;27/02/2025;Comercial del Norte (Madrid);Madrid, España;Pago móvil;10;103,39;1.033,90;Anulada;Pendiente de confirmar dirección
+F-1371;07/10/2025;Grupo del Norte;Valencia, Venezuela;Tarjeta;15;89,90;1.348,50;Pagada;
+F-1372;24/01/2025;Logística Central (Barcelona);Barcelona, España;Efectivo;11;89,90;988,90;Pendiente;
+F-1373;13/02/2025;Servicios Ibérica (Barcelona);Barcelona, España;Tarjeta;10;4,50;45,00;Pendiente;Descuento del 5 % aplicado por volumen
+F-1374;01/11/2026;Ana Mendoza (Madrid);Madrid, España;Zelle;8;89,90;719,20;Anulada;Descuento del 5 % aplicado por volumen
+F-1375;07/09/2025;Miguel Ramírez;Caracas, Venezuela;Tarjeta;16;18,00;288,00;Pagada;Pendiente de confirmar dirección
+F-1376;05/08/2026;Sofía López (Bogotá);Bogotá, Colombia;Tarjeta;10;39,50;395,00;Anulada;Pendiente de confirmar dirección
+F-1377;26/05/2025;Importadora del Sur (Quito);Quito, Ecuador;Tarjeta;7;89,90;629,30;Pagada;
+F-1378;22/12/2026;Servicios del Norte (Ciudad de México);Ciudad de México, México;Efectivo;13;39,50;513,50;Pagada;
+F-1379;02/12/2026;José García (Medellín);Medellín, Colombia;Zelle;13;59,00;767,00;Pagada;
+F-1380;06/01/2026;Sofía Silva (Buenos Aires);Buenos Aires, Argentina;Efectivo;16;89,90;1.438,40;Pendiente;
+F-1381;25/10/2026;Ana Ramírez;Maracaibo, Venezuela;Zelle;18;9,90;178,20;Pendiente;
+F-1382;09/03/2025;Ana Pérez (Buenos Aires);Buenos Aires, Argentina;Tarjeta;14;89,90;1.258,60;Anulada;Pendiente de confirmar dirección
+F-1383;05/01/2026;Fernando Gómez (Quito);Quito, Ecuador;Transferencia;14;11,38;159,32;Pagada;Cliente pidió factura a nombre de la empresa
+F-1384;17/04/2025;Comercial del Sur;Maracaibo, Venezuela;Pago móvil;14;14,09;197,26;Pagada;Entregar antes del mediodía
+F-1385;17/02/2026;Logística Central (Lima);Lima, Perú;Efectivo;10;9,90;99,00;Pagada;"Envío express; embalaje de regalo"
+F-1386;01/12/2025;Almacenes Atlántico (Bogotá);Bogotá, Colombia;Efectivo;1;89,90;89,90;Pagada;Cliente pidió factura a nombre de la empresa
+F-1387;14/01/2026;Inversiones Ibérica (Ciudad de México);Ciudad de México, México;Pago móvil;8;20,70;165,60;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1388;09/12/2026;Ana Castro (Buenos Aires);Buenos Aires, Argentina;Efectivo;7;129,00;903,00;Anulada;
+F-1389;05/06/2026;Fernando Rojas;Caracas, Venezuela;Zelle;15;89,90;1.348,50;Pagada;Descuento del 5 % aplicado por volumen
+F-1390;07/01/2026;Ana Torres;Maracaibo, Venezuela;Transferencia;3;89,90;269,70;Pendiente;Descuento del 5 % aplicado por volumen
+F-1391;29/09/2026;Fernando Fernández (Medellín);Medellín, Colombia;Transferencia;12;45,42;545,04;Anulada;Entregar antes del mediodía
+F-1392;22/06/2026;Logística del Caribe (Medellín);Medellín, Colombia;Pago móvil;15;18,00;270,00;Pendiente;Incluye instalación
+F-1393;09/04/2026;Paula Vargas (Quito);Quito, Ecuador;Zelle;9;148,35;1.335,15;Pagada;"Envío express; embalaje de regalo"
+F-1394;25/04/2025;Distribuidora del Caribe;Maracaibo, Venezuela;Transferencia;5;14,09;70,45;Pagada;
+F-1395;17/01/2026;Importadora del Sur (Barcelona);Barcelona, España;Tarjeta;16;4,50;72,00;Anulada;
+F-1396;03/02/2026;Inversiones del Caribe;Maracaibo, Venezuela;Efectivo;14;89,90;1.258,60;Pagada;Cliente pidió factura a nombre de la empresa
+F-1397;14/01/2026;Almacenes Atlántico (Barcelona);Barcelona, España;Pago móvil;8;24,90;199,20;Anulada;Incluye instalación
+F-1398;27/09/2025;Servicios del Caribe (Madrid);Madrid, España;Transferencia;22;4,50;99,00;Pagada;
+F-1399;02/10/2026;Grupo Andino (Madrid);Madrid, España;Transferencia;13;18,00;234,00;Pagada;
+F-1400;18/01/2025;Distribuidora del Caribe;Maracaibo, Venezuela;Tarjeta;21;39,50;829,50;Pendiente;Entregar antes del mediodía
+F-1401;09/07/2026;Comercial Andino (Buenos Aires);Buenos Aires, Argentina;Efectivo;23;18,00;414,00;Pagada;Incluye instalación
+F-1402;15/12/2026;Fernando López (Santiago);Santiago, Chile;Tarjeta;20;18,00;360,00;Pagada;Incluye instalación
+F-1403;31/10/2025;Comercial del Sur (Buenos Aires);Buenos Aires, Argentina;Zelle;12;9,90;118,80;Pendiente;
+F-1404;12/03/2026;Servicios Atlántico (Santiago);Santiago, Chile;Transferencia;20;24,90;498,00;Pagada;
+F-1405;17/03/2026;Daniela Ruiz (Medellín);Medellín, Colombia;Pago móvil;24;89,90;2.157,60;Pendiente;
+F-1406;06/07/2025;Diego Ramírez (Bogotá);Bogotá, Colombia;Pago móvil;14;129,00;1.806,00;Pagada;
+F-1407;05/04/2026;Almacenes del Caribe (Ciudad de México);Ciudad de México, México;Pago móvil;3;9,90;29,70;Pendiente;
+F-1408;19/01/2026;Distribuidora del Norte (Santiago);Santiago, Chile;Efectivo;10;18,00;180,00;Pagada;"Envío express; embalaje de regalo"
+F-1409;18/03/2026;Almacenes Atlántico (Bogotá);Bogotá, Colombia;Efectivo;24;4,50;108,00;Pagada;
+F-1410;29/05/2025;Almacenes Atlántico (Madrid);Madrid, España;Transferencia;15;67,85;1.017,75;Pendiente;"Envío express; embalaje de regalo"
+F-1411;28/07/2025;Valentina Pérez (Santiago);Santiago, Chile;Zelle;12;18,00;216,00;Anulada;
+F-1412;26/09/2025;Almacenes Central (Lima);Lima, Perú;Pago móvil;1;89,90;89,90;Pendiente;
+F-1413;03/06/2025;Inversiones Atlántico (Medellín);Medellín, Colombia;Zelle;1;59,00;59,00;Pendiente;
+F-1414;19/11/2025;Distribuidora Pacífico (Barcelona);Barcelona, España;Pago móvil;2;67,85;135,70;Pendiente;Pendiente de confirmar dirección
+F-1415;05/04/2025;Carlos Ramírez;Maracaibo, Venezuela;Pago móvil;24;14,09;338,16;Pagada;Descuento del 5 % aplicado por volumen
+F-1416;14/09/2025;Inversiones Pacífico (Lima);Lima, Perú;Tarjeta;1;12,25;12,25;Pagada;Cliente pidió factura a nombre de la empresa
+F-1417;19/08/2025;Elena Gómez;Maracaibo, Venezuela;Efectivo;24;249,99;5.999,76;Pagada;
+F-1418;28/01/2026;Logística Pacífico (Bogotá);Bogotá, Colombia;Pago móvil;6;4,50;27,00;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1419;15/09/2026;Luis Ruiz (Quito);Quito, Ecuador;Tarjeta;9;9,90;89,10;Pendiente;Pendiente de confirmar dirección
+F-1420;02/01/2025;Fernando Castro;Maracaibo, Venezuela;Pago móvil;14;5,17;72,38;Anulada;"Envío express; embalaje de regalo"
+F-1421;27/05/2026;Comercial del Sur;Caracas, Venezuela;Transferencia;11;4,50;49,50;Anulada;Entregar antes del mediodía
+F-1422;13/12/2026;Almacenes del Norte (Ciudad de México);Ciudad de México, México;Zelle;12;14,09;169,08;Pendiente;Pendiente de confirmar dirección
+F-1423;13/08/2026;Miguel Vargas (Quito);Quito, Ecuador;Zelle;22;129,00;2.838,00;Anulada;Pendiente de confirmar dirección
+F-1424;11/08/2026;Miguel López;Valencia, Venezuela;Transferencia;23;89,90;2.067,70;Pagada;Pendiente de confirmar dirección
+F-1425;21/03/2025;Valentina Castro;Caracas, Venezuela;Transferencia;11;39,50;434,50;Pagada;
+F-1426;27/01/2026;Miguel Pérez (Madrid);Madrid, España;Efectivo;2;12,25;24,50;Pagada;Incluye instalación
+F-1427;13/06/2026;María García (Medellín);Medellín, Colombia;Efectivo;21;4,50;94,50;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1428;06/02/2026;Comercial Andino;Caracas, Venezuela;Tarjeta;5;148,35;741,75;Pagada;Descuento del 5 % aplicado por volumen
+F-1429;18/01/2025;Almacenes Pacífico;Maracaibo, Venezuela;Pago móvil;14;249,99;3.499,86;Anulada;Incluye instalación
+F-1430;14/09/2025;Grupo Central (Ciudad de México);Ciudad de México, México;Pago móvil;9;18,00;162,00;Pagada;
+F-1431;05/02/2026;Logística del Norte;Maracaibo, Venezuela;Zelle;1;4,50;4,50;Anulada;
+F-1432;30/09/2025;Logística del Norte;Caracas, Venezuela;Transferencia;8;9,90;79,20;Pendiente;
+F-1433;26/07/2025;Grupo Central;Valencia, Venezuela;Efectivo;14;28,63;400,82;Pendiente;
+F-1434;29/08/2025;Miguel Rodríguez (Medellín);Medellín, Colombia;Efectivo;23;59,00;1.357,00;Pagada;
+F-1435;18/11/2025;Importadora Pacífico (Santiago);Santiago, Chile;Pago móvil;9;18,00;162,00;Pendiente;Incluye instalación
+F-1436;28/05/2026;Jorge Silva;Maracaibo, Venezuela;Zelle;2;249,99;499,98;Pagada;
+F-1437;23/02/2026;Almacenes Andino;Valencia, Venezuela;Tarjeta;19;12,25;232,75;Pagada;
+F-1438;22/02/2026;Fernando Castillo (Lima);Lima, Perú;Efectivo;24;129,00;3.096,00;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1439;08/05/2026;Servicios Ibérica (Buenos Aires);Buenos Aires, Argentina;Transferencia;9;59,00;531,00;Pagada;"Envío express; embalaje de regalo"
+F-1440;03/08/2026;Almacenes Pacífico (Lima);Lima, Perú;Transferencia;23;24,90;572,70;Pendiente;Incluye instalación
+F-1441;05/07/2026;Importadora Central (Buenos Aires);Buenos Aires, Argentina;Zelle;14;39,50;553,00;Pagada;Entregar antes del mediodía
+F-1442;02/08/2026;Miguel Ramírez;Caracas, Venezuela;Transferencia;18;39,50;711,00;Pagada;Pendiente de confirmar dirección
+F-1443;02/04/2025;Comercial del Norte (Medellín);Medellín, Colombia;Zelle;20;20,70;414,00;Anulada;"Envío express; embalaje de regalo"
+F-1444;28/08/2026;Carmen Flores (Buenos Aires);Buenos Aires, Argentina;Pago móvil;24;89,90;2.157,60;Pagada;Incluye instalación
+F-1445;30/04/2026;Inversiones del Norte (Santiago);Santiago, Chile;Efectivo;4;89,90;359,60;Pagada;"Envío express; embalaje de regalo"
+F-1446;14/11/2025;Servicios Andino;Maracaibo, Venezuela;Efectivo;16;4,50;72,00;Pendiente;
+F-1447;11/12/2025;Fernando González (Medellín);Medellín, Colombia;Pago móvil;3;103,39;310,17;Pagada;
+F-1448;26/07/2026;Ana González (Madrid);Madrid, España;Transferencia;8;18,00;144,00;Pagada;Incluye instalación
+F-1449;24/04/2026;Luis González (Barcelona);Barcelona, España;Efectivo;3;59,00;177,00;Anulada;Cliente pidió factura a nombre de la empresa
+F-1450;09/04/2025;Lucía Vargas;Valencia, Venezuela;Zelle;20;14,09;281,80;Anulada;"Envío express; embalaje de regalo"
+F-1451;20/02/2025;Distribuidora Atlántico (Buenos Aires);Buenos Aires, Argentina;Zelle;2;24,90;49,80;Anulada;Cliente pidió factura a nombre de la empresa
+F-1452;28/06/2025;Sofía Sánchez;Maracaibo, Venezuela;Tarjeta;16;4,50;72,00;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1453;02/12/2026;Luis Castillo (Quito);Quito, Ecuador;Transferencia;15;11,38;170,70;Pagada;
+F-1454;08/03/2026;Servicios Central (Santiago);Santiago, Chile;Efectivo;6;28,63;171,78;Pagada;
+F-1455;03/12/2025;Inversiones Ibérica;Maracaibo, Venezuela;Efectivo;16;4,50;72,00;Pagada;Pendiente de confirmar dirección
+F-1456;27/12/2025;Servicios del Norte (Ciudad de México);Ciudad de México, México;Transferencia;8;45,42;363,36;Pagada;Pendiente de confirmar dirección
+F-1457;10/09/2026;Servicios Atlántico (Ciudad de México);Ciudad de México, México;Tarjeta;13;103,39;1.344,07;Pagada;
+F-1458;19/09/2026;María Ramírez;Maracaibo, Venezuela;Transferencia;15;20,70;310,50;Pagada;Incluye instalación
+F-1459;29/09/2025;Importadora del Sur (Ciudad de México);Ciudad de México, México;Zelle;9;24,90;224,10;Pagada;
+F-1460;11/01/2025;Comercial Ibérica (Bogotá);Bogotá, Colombia;Zelle;22;12,25;269,50;Pendiente;"Envío express; embalaje de regalo"
+F-1461;20/12/2026;Importadora Central (Santiago);Santiago, Chile;Transferencia;8;67,85;542,80;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1462;20/02/2025;Daniela Rodríguez (Lima);Lima, Perú;Zelle;22;59,00;1.298,00;Pagada;Entregar antes del mediodía
+F-1463;29/01/2026;Valentina Ramírez (Madrid);Madrid, España;Pago móvil;21;18,00;378,00;Pagada;Incluye instalación
+F-1464;22/07/2026;Pedro Ruiz (Santiago);Santiago, Chile;Pago móvil;4;287,49;1.149,96;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1465;12/09/2025;Inversiones del Sur (Santiago);Santiago, Chile;Zelle;17;12,25;208,25;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1466;06/07/2025;Comercial del Caribe (Santiago);Santiago, Chile;Zelle;14;12,25;171,50;Pagada;Entregar antes del mediodía
+F-1467;20/09/2025;Comercial del Sur;Caracas, Venezuela;Efectivo;14;249,99;3.499,86;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1468;28/06/2025;Importadora del Caribe (Quito);Quito, Ecuador;Tarjeta;17;18,00;306,00;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1469;20/05/2025;Pedro Mendoza (Ciudad de México);Ciudad de México, México;Efectivo;14;12,25;171,50;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1470;22/03/2025;Inversiones Atlántico (Santiago);Santiago, Chile;Zelle;9;67,85;610,65;Pagada;"Envío express; embalaje de regalo"
+F-1471;14/11/2025;Importadora Atlántico;Maracaibo, Venezuela;Transferencia;4;14,09;56,36;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1472;13/10/2025;Almacenes Atlántico (Lima);Lima, Perú;Tarjeta;5;12,25;61,25;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1473;29/09/2026;Servicios Central;Valencia, Venezuela;Tarjeta;3;12,25;36,75;Anulada;Entregar antes del mediodía
+F-1474;03/06/2026;Distribuidora Andino (Lima);Lima, Perú;Pago móvil;23;249,99;5.749,77;Pendiente;
+F-1475;13/10/2026;Importadora Central;Maracaibo, Venezuela;Tarjeta;17;249,99;4.249,83;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1476;18/03/2025;Importadora Central (Buenos Aires);Buenos Aires, Argentina;Efectivo;21;4,50;94,50;Pendiente;Pendiente de confirmar dirección
+F-1477;04/12/2025;Servicios Ibérica (Barcelona);Barcelona, España;Pago móvil;17;18,00;306,00;Pendiente;Descuento del 5 % aplicado por volumen
+F-1478;26/06/2025;Logística Andino (Santiago);Santiago, Chile;Transferencia;13;45,42;590,46;Pendiente;Entregar antes del mediodía
+F-1479;28/02/2025;Logística Ibérica (Quito);Quito, Ecuador;Efectivo;2;59,00;118,00;Pendiente;Pendiente de confirmar dirección
+F-1480;11/03/2025;Ricardo Fernández (Lima);Lima, Perú;Transferencia;3;18,00;54,00;Pendiente;
+F-1481;15/08/2026;Almacenes del Sur (Medellín);Medellín, Colombia;Pago móvil;9;24,90;224,10;Pagada;Entregar antes del mediodía
+F-1482;08/11/2026;Camila Rojas (Medellín);Medellín, Colombia;Zelle;10;9,90;99,00;Pagada;Incluye instalación
+F-1483;05/10/2025;Logística Pacífico (Barcelona);Barcelona, España;Efectivo;10;148,35;1.483,50;Anulada;"Llamar antes de pasar, ""portón azul"""
+F-1484;26/05/2026;Diego Ruiz;Caracas, Venezuela;Tarjeta;14;287,49;4.024,86;Pendiente;
+F-1485;05/05/2026;José García (Medellín);Medellín, Colombia;Efectivo;18;249,99;4.499,82;Pagada;Pendiente de confirmar dirección
+F-1486;11/06/2026;Camila Silva;Maracaibo, Venezuela;Tarjeta;13;12,25;159,25;Pagada;"Envío express; embalaje de regalo"
+F-1487;19/06/2026;Inversiones Atlántico (Buenos Aires);Buenos Aires, Argentina;Pago móvil;13;249,99;3.249,87;Pendiente;
+F-1488;05/09/2025;Pedro Castro (Madrid);Madrid, España;Tarjeta;15;249,99;3.749,85;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1489;20/02/2026;Camila Castro (Medellín);Medellín, Colombia;Pago móvil;1;59,00;59,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1490;15/08/2025;José Torres;Valencia, Venezuela;Transferencia;17;129,00;2.193,00;Pendiente;
+F-1491;27/07/2025;Valentina Díaz (Santiago);Santiago, Chile;Efectivo;23;24,90;572,70;Pagada;"Envío express; embalaje de regalo"
+F-1492;01/11/2026;Distribuidora Ibérica (Bogotá);Bogotá, Colombia;Transferencia;6;24,90;149,40;Pendiente;Pendiente de confirmar dirección
+F-1493;01/01/2026;Servicios Atlántico (Ciudad de México);Ciudad de México, México;Transferencia;15;4,50;67,50;Pendiente;
+F-1494;20/01/2026;Importadora Ibérica (Medellín);Medellín, Colombia;Efectivo;3;287,49;862,47;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1495;24/11/2026;Logística del Norte;Maracaibo, Venezuela;Tarjeta;12;24,90;298,80;Pendiente;
+F-1496;14/03/2025;Servicios del Caribe (Medellín);Medellín, Colombia;Pago móvil;9;89,90;809,10;Pagada;
+F-1497;19/05/2026;Sofía García (Buenos Aires);Buenos Aires, Argentina;Transferencia;14;129,00;1.806,00;Pendiente;"Envío express; embalaje de regalo"
+F-1498;09/10/2025;Grupo Atlántico;Caracas, Venezuela;Pago móvil;11;249,99;2.749,89;Pendiente;
+F-1499;01/12/2025;Ana Castillo (Buenos Aires);Buenos Aires, Argentina;Tarjeta;20;103,39;2.067,80;Pagada;
+F-1500;24/05/2026;Inversiones Andino (Barcelona);Barcelona, España;Zelle;10;14,09;140,90;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1501;15/05/2026;Carlos Rojas;Caracas, Venezuela;Pago móvil;19;148,35;2.818,65;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1502;12/07/2026;José López;Caracas, Venezuela;Zelle;3;67,85;203,55;Pagada;Incluye instalación
+F-1503;05/06/2026;María Castillo (Quito);Quito, Ecuador;Tarjeta;8;89,90;719,20;Pendiente;Descuento del 5 % aplicado por volumen
+F-1504;18/06/2025;Luis Ruiz (Quito);Quito, Ecuador;Tarjeta;1;18,00;18,00;Anulada;Cliente pidió factura a nombre de la empresa
+F-1505;22/03/2025;Luis Rojas (Quito);Quito, Ecuador;Efectivo;17;5,17;87,89;Pagada;Descuento del 5 % aplicado por volumen
+F-1506;04/07/2026;Miguel Gómez;Caracas, Venezuela;Transferencia;16;89,90;1.438,40;Anulada;"Envío express; embalaje de regalo"
+F-1507;08/05/2026;Grupo del Norte (Quito);Quito, Ecuador;Tarjeta;10;18,00;180,00;Pagada;Entregar antes del mediodía
+F-1508;14/05/2026;Grupo Atlántico (Quito);Quito, Ecuador;Transferencia;2;9,90;19,80;Pendiente;
+F-1509;12/05/2026;Distribuidora del Caribe;Caracas, Venezuela;Tarjeta;5;18,00;90,00;Pagada;
+F-1510;18/03/2026;Daniela García (Barcelona);Barcelona, España;Efectivo;8;9,90;79,20;Anulada;Incluye instalación
+F-1511;04/04/2025;Logística del Caribe (Medellín);Medellín, Colombia;Transferencia;3;4,50;13,50;Pagada;Pendiente de confirmar dirección
+F-1512;13/03/2025;Importadora del Sur;Caracas, Venezuela;Pago móvil;23;39,50;908,50;Pagada;Pendiente de confirmar dirección
+F-1513;04/07/2025;Fernando López (Lima);Lima, Perú;Efectivo;20;4,50;90,00;Pagada;
+F-1514;30/03/2026;José Ruiz (Buenos Aires);Buenos Aires, Argentina;Efectivo;5;89,90;449,50;Pendiente;
+F-1515;04/06/2026;Logística del Sur (Bogotá);Bogotá, Colombia;Efectivo;22;24,90;547,80;Pagada;
+F-1516;20/11/2026;Carmen Rodríguez;Maracaibo, Venezuela;Transferencia;5;9,90;49,50;Pagada;
+F-1517;17/07/2026;Distribuidora Andino (Santiago);Santiago, Chile;Tarjeta;11;59,00;649,00;Pagada;
+F-1518;13/11/2025;Distribuidora Ibérica (Quito);Quito, Ecuador;Transferencia;16;9,90;158,40;Pendiente;Incluye instalación
+F-1519;19/05/2026;Importadora Ibérica (Buenos Aires);Buenos Aires, Argentina;Efectivo;17;129,00;2.193,00;Pagada;"Envío express; embalaje de regalo"
+F-1520;10/03/2025;Miguel López (Buenos Aires);Buenos Aires, Argentina;Zelle;2;59,00;118,00;Pagada;Cliente pidió factura a nombre de la empresa
+F-1521;27/10/2025;Inversiones del Sur;Valencia, Venezuela;Efectivo;6;4,50;27,00;Pagada;
+F-1522;29/03/2026;Paula Flores (Santiago);Santiago, Chile;Efectivo;19;9,90;188,10;Pendiente;
+F-1523;20/12/2026;Pedro Ruiz (Barcelona);Barcelona, España;Zelle;5;148,35;741,75;Pendiente;Entregar antes del mediodía
+F-1524;10/03/2026;Paula García (Bogotá);Bogotá, Colombia;Pago móvil;20;12,25;245,00;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1525;17/02/2025;María Ramírez (Buenos Aires);Buenos Aires, Argentina;Zelle;23;4,50;103,50;Pendiente;"Envío express; embalaje de regalo"
+F-1526;11/09/2026;Valentina Torres (Bogotá);Bogotá, Colombia;Efectivo;16;18,00;288,00;Pendiente;
+F-1527;13/05/2026;Grupo del Norte;Caracas, Venezuela;Tarjeta;9;129,00;1.161,00;Pagada;Cliente pidió factura a nombre de la empresa
+F-1528;13/06/2026;Comercial Pacífico;Caracas, Venezuela;Zelle;3;18,00;54,00;Pagada;Incluye instalación
+F-1529;06/02/2025;Grupo Central (Quito);Quito, Ecuador;Transferencia;4;24,90;99,60;Pagada;
+F-1530;29/05/2025;Lucía Pérez;Caracas, Venezuela;Zelle;3;59,00;177,00;Anulada;"Envío express; embalaje de regalo"
+F-1531;20/05/2025;Inversiones Atlántico (Barcelona);Barcelona, España;Zelle;9;59,00;531,00;Anulada;"Envío express; embalaje de regalo"
+F-1532;29/08/2026;Importadora Andino (Quito);Quito, Ecuador;Zelle;21;59,00;1.239,00;Pagada;
+F-1533;08/09/2026;Inversiones Pacífico (Madrid);Madrid, España;Efectivo;5;89,90;449,50;Pagada;Descuento del 5 % aplicado por volumen
+F-1534;10/05/2026;Importadora Atlántico (Buenos Aires);Buenos Aires, Argentina;Tarjeta;3;12,25;36,75;Pendiente;Pendiente de confirmar dirección
+F-1535;03/02/2026;Ricardo García (Ciudad de México);Ciudad de México, México;Zelle;3;45,42;136,26;Pendiente;Descuento del 5 % aplicado por volumen
+F-1536;06/07/2025;Comercial del Sur (Quito);Quito, Ecuador;Transferencia;24;287,49;6.899,76;Anulada;
+F-1537;23/02/2026;Inversiones del Caribe;Caracas, Venezuela;Pago móvil;2;12,25;24,50;Pagada;
+F-1538;07/09/2026;Almacenes del Caribe (Santiago);Santiago, Chile;Transferencia;2;4,50;9,00;Pagada;Entregar antes del mediodía
+F-1539;31/12/2025;Elena Castillo (Bogotá);Bogotá, Colombia;Transferencia;11;12,25;134,75;Anulada;
+F-1540;21/02/2025;María Pérez (Madrid);Madrid, España;Efectivo;9;4,50;40,50;Pagada;Incluye instalación
+F-1541;30/04/2025;Pedro Martínez;Valencia, Venezuela;Efectivo;20;129,00;2.580,00;Pagada;"Envío express; embalaje de regalo"
+F-1542;28/07/2025;Logística Atlántico (Medellín);Medellín, Colombia;Efectivo;7;12,25;85,75;Pendiente;Incluye instalación
+F-1543;09/09/2026;Diego González (Quito);Quito, Ecuador;Transferencia;13;129,00;1.677,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1544;20/02/2025;Inversiones Andino (Ciudad de México);Ciudad de México, México;Efectivo;8;89,90;719,20;Pagada;Descuento del 5 % aplicado por volumen
+F-1545;21/04/2025;Carlos Díaz;Caracas, Venezuela;Tarjeta;11;89,90;988,90;Pendiente;
+F-1546;23/06/2026;Inversiones Atlántico (Medellín);Medellín, Colombia;Efectivo;5;4,50;22,50;Pendiente;Entregar antes del mediodía
+F-1547;03/06/2026;Inversiones Andino (Medellín);Medellín, Colombia;Zelle;4;4,50;18,00;Pendiente;
+F-1548;22/02/2025;Sofía Mendoza (Buenos Aires);Buenos Aires, Argentina;Tarjeta;17;129,00;2.193,00;Pagada;Incluye instalación
+F-1549;07/02/2025;María Sánchez;Caracas, Venezuela;Pago móvil;6;67,85;407,10;Pagada;
+F-1550;26/02/2025;Almacenes del Norte (Buenos Aires);Buenos Aires, Argentina;Zelle;12;67,85;814,20;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1551;15/02/2025;Importadora del Norte;Caracas, Venezuela;Tarjeta;20;12,25;245,00;Pendiente;Pendiente de confirmar dirección
+F-1552;06/04/2026;Distribuidora del Norte (Quito);Quito, Ecuador;Pago móvil;8;129,00;1.032,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1553;03/02/2026;Importadora Pacífico (Barcelona);Barcelona, España;Efectivo;16;89,90;1.438,40;Pagada;
+F-1554;17/04/2026;Logística Central (Buenos Aires);Buenos Aires, Argentina;Efectivo;10;18,00;180,00;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1555;18/09/2026;Comercial Pacífico (Madrid);Madrid, España;Zelle;4;24,90;99,60;Anulada;
+F-1556;15/02/2026;Valentina Vargas (Barcelona);Barcelona, España;Efectivo;2;9,90;19,80;Pendiente;Entregar antes del mediodía
+F-1557;21/11/2025;Logística del Norte;Caracas, Venezuela;Transferencia;5;39,50;197,50;Pendiente;Entregar antes del mediodía
+F-1558;26/09/2025;Distribuidora Ibérica (Bogotá);Bogotá, Colombia;Tarjeta;14;39,50;553,00;Pagada;Entregar antes del mediodía
+F-1559;14/07/2026;Inversiones del Sur (Lima);Lima, Perú;Zelle;2;45,42;90,84;Pendiente;Entregar antes del mediodía
+F-1560;11/02/2026;Almacenes Andino (Ciudad de México);Ciudad de México, México;Pago móvil;22;9,90;217,80;Pagada;Cliente pidió factura a nombre de la empresa
+F-1561;02/07/2026;Importadora del Sur (Bogotá);Bogotá, Colombia;Zelle;20;249,99;4.999,80;Anulada;"Envío express; embalaje de regalo"
+F-1562;29/09/2026;Carmen Vargas (Bogotá);Bogotá, Colombia;Transferencia;21;24,90;522,90;Pagada;Incluye instalación
+F-1563;09/11/2025;Logística Ibérica (Medellín);Medellín, Colombia;Transferencia;18;67,85;1.221,30;Pagada;Pendiente de confirmar dirección
+F-1564;24/01/2025;Paula Vargas (Barcelona);Barcelona, España;Pago móvil;20;249,99;4.999,80;Pagada;"Envío express; embalaje de regalo"
+F-1565;22/12/2025;Inversiones del Norte (Medellín);Medellín, Colombia;Pago móvil;12;39,50;474,00;Pagada;
+F-1566;22/07/2025;Jorge Torres (Barcelona);Barcelona, España;Tarjeta;15;14,09;211,35;Pagada;Pendiente de confirmar dirección
+F-1567;05/06/2025;Grupo Andino;Valencia, Venezuela;Pago móvil;16;5,17;82,72;Pendiente;"Llamar antes de pasar, ""portón azul"""
+F-1568;03/11/2025;Servicios Andino (Bogotá);Bogotá, Colombia;Transferencia;13;39,50;513,50;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1569;04/05/2026;María Ramírez (Madrid);Madrid, España;Pago móvil;10;24,90;249,00;Pendiente;
+F-1570;26/02/2025;Comercial Atlántico (Bogotá);Bogotá, Colombia;Efectivo;7;39,50;276,50;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1571;07/06/2026;Inversiones Ibérica;Caracas, Venezuela;Transferencia;22;103,39;2.274,58;Anulada;
+F-1572;31/01/2025;Importadora Pacífico (Medellín);Medellín, Colombia;Tarjeta;17;249,99;4.249,83;Pagada;Incluye instalación
+F-1573;04/11/2026;Fernando Flores;Caracas, Venezuela;Transferencia;2;18,00;36,00;Pagada;Incluye instalación
+F-1574;27/05/2025;Valentina Mendoza (Bogotá);Bogotá, Colombia;Tarjeta;21;9,90;207,90;Pendiente;
+F-1575;28/03/2026;María Gómez (Lima);Lima, Perú;Transferencia;17;18,00;306,00;Pendiente;Incluye instalación
+F-1576;28/02/2026;Inversiones del Norte (Ciudad de México);Ciudad de México, México;Zelle;10;59,00;590,00;Pagada;
+F-1577;06/06/2025;Importadora del Norte (Ciudad de México);Ciudad de México, México;Tarjeta;1;9,90;9,90;Anulada;Cliente pidió factura a nombre de la empresa
+F-1578;18/07/2025;María Díaz (Barcelona);Barcelona, España;Efectivo;18;249,99;4.499,82;Pagada;Pendiente de confirmar dirección
+F-1579;05/10/2026;Daniela Ruiz (Madrid);Madrid, España;Efectivo;21;4,50;94,50;Pagada;
+F-1580;28/10/2025;Pedro Castillo;Maracaibo, Venezuela;Tarjeta;14;18,00;252,00;Pagada;Incluye instalación
+F-1581;26/08/2026;María Rodríguez (Medellín);Medellín, Colombia;Transferencia;10;89,90;899,00;Anulada;Pendiente de confirmar dirección
+F-1582;26/09/2025;Servicios Andino (Bogotá);Bogotá, Colombia;Transferencia;12;45,42;545,04;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1583;10/09/2025;Importadora Andino;Caracas, Venezuela;Tarjeta;16;45,42;726,72;Pagada;
+F-1584;10/07/2026;Logística del Caribe (Medellín);Medellín, Colombia;Tarjeta;6;24,90;149,40;Pagada;Pendiente de confirmar dirección
+F-1585;15/07/2026;Almacenes Andino (Madrid);Madrid, España;Zelle;1;39,50;39,50;Pagada;Cliente pidió factura a nombre de la empresa
+F-1586;17/07/2026;Distribuidora Ibérica (Madrid);Madrid, España;Efectivo;23;11,38;261,74;Pendiente;
+F-1587;06/03/2025;Carmen Rojas (Madrid);Madrid, España;Zelle;13;67,85;882,05;Pendiente;"Envío express; embalaje de regalo"
+F-1588;27/09/2025;Almacenes del Caribe (Lima);Lima, Perú;Zelle;11;129,00;1.419,00;Pagada;Cliente pidió factura a nombre de la empresa
+F-1589;27/03/2025;Importadora Pacífico (Madrid);Madrid, España;Efectivo;10;89,90;899,00;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1590;03/12/2025;Ana Flores (Lima);Lima, Perú;Efectivo;18;4,50;81,00;Pagada;Incluye instalación
+F-1591;25/07/2025;Grupo Andino (Bogotá);Bogotá, Colombia;Transferencia;17;39,50;671,50;Pagada;Descuento del 5 % aplicado por volumen
+F-1592;20/04/2026;Servicios Andino;Caracas, Venezuela;Efectivo;4;129,00;516,00;Pendiente;
+F-1593;22/07/2025;Inversiones del Norte (Santiago);Santiago, Chile;Pago móvil;4;14,09;56,36;Pagada;Cliente pidió factura a nombre de la empresa
+F-1594;11/01/2026;Grupo Pacífico (Madrid);Madrid, España;Efectivo;14;59,00;826,00;Pendiente;Incluye instalación
+F-1595;25/11/2026;Pedro Fernández;Valencia, Venezuela;Transferencia;5;20,70;103,50;Pendiente;
+F-1596;23/09/2026;Servicios Central (Barcelona);Barcelona, España;Pago móvil;11;67,85;746,35;Pagada;"Envío express; embalaje de regalo"
+F-1597;03/11/2025;Inversiones Atlántico;Maracaibo, Venezuela;Zelle;1;11,38;11,38;Pagada;
+F-1598;18/01/2025;María Mendoza (Santiago);Santiago, Chile;Pago móvil;10;4,50;45,00;Anulada;Descuento del 5 % aplicado por volumen
+F-1599;03/07/2026;Inversiones Atlántico;Valencia, Venezuela;Efectivo;2;59,00;118,00;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1600;09/02/2026;Comercial Ibérica (Medellín);Medellín, Colombia;Tarjeta;4;249,99;999,96;Pagada;
+F-1601;18/10/2026;Grupo Pacífico (Buenos Aires);Buenos Aires, Argentina;Pago móvil;20;9,90;198,00;Pagada;
+F-1602;21/03/2026;Sofía López (Bogotá);Bogotá, Colombia;Efectivo;21;59,00;1.239,00;Pendiente;Pendiente de confirmar dirección
+F-1603;02/12/2026;Grupo del Norte (Bogotá);Bogotá, Colombia;Transferencia;15;12,25;183,75;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1604;13/10/2025;Distribuidora del Caribe;Caracas, Venezuela;Efectivo;15;12,25;183,75;Pagada;"Envío express; embalaje de regalo"
+F-1605;23/04/2025;Camila Torres (Quito);Quito, Ecuador;Efectivo;23;9,90;227,70;Anulada;"Llamar antes de pasar, ""portón azul"""
+F-1606;15/09/2025;Inversiones del Norte (Madrid);Madrid, España;Tarjeta;19;67,85;1.289,15;Pagada;Cliente pidió factura a nombre de la empresa
+F-1607;24/11/2026;Ana Fernández;Valencia, Venezuela;Efectivo;24;129,00;3.096,00;Anulada;"Envío express; embalaje de regalo"
+F-1608;02/12/2025;Logística del Caribe;Caracas, Venezuela;Efectivo;1;249,99;249,99;Anulada;Pendiente de confirmar dirección
+F-1609;16/06/2026;Pedro Díaz;Caracas, Venezuela;Zelle;23;9,90;227,70;Pagada;Pendiente de confirmar dirección
+F-1610;17/09/2026;Grupo del Caribe;Valencia, Venezuela;Tarjeta;19;28,63;543,97;Pendiente;
+F-1611;31/03/2025;María Díaz (Barcelona);Barcelona, España;Zelle;17;129,00;2.193,00;Pendiente;
+F-1612;13/06/2025;Diego López (Barcelona);Barcelona, España;Pago móvil;9;24,90;224,10;Pagada;Pendiente de confirmar dirección
+F-1613;09/06/2025;Servicios Atlántico (Quito);Quito, Ecuador;Efectivo;8;5,17;41,36;Pagada;Incluye instalación
+F-1614;09/06/2026;Importadora Ibérica (Quito);Quito, Ecuador;Transferencia;12;9,90;118,80;Pendiente;
+F-1615;24/04/2026;Sofía García;Maracaibo, Venezuela;Efectivo;19;249,99;4.749,81;Anulada;Descuento del 5 % aplicado por volumen
+F-1616;30/07/2026;Sofía Castro (Barcelona);Barcelona, España;Zelle;15;11,38;170,70;Pagada;Descuento del 5 % aplicado por volumen
+F-1617;07/01/2025;Importadora Ibérica;Valencia, Venezuela;Tarjeta;16;24,90;398,40;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1618;02/05/2025;Valentina Castro (Lima);Lima, Perú;Zelle;23;129,00;2.967,00;Pagada;Incluye instalación
+F-1619;22/04/2026;Importadora del Sur (Quito);Quito, Ecuador;Transferencia;3;39,50;118,50;Anulada;
+F-1620;10/04/2026;Sofía Torres (Buenos Aires);Buenos Aires, Argentina;Transferencia;24;4,50;108,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1621;17/01/2025;Servicios Andino (Santiago);Santiago, Chile;Zelle;9;67,85;610,65;Anulada;
+F-1622;15/07/2025;Importadora Pacífico;Valencia, Venezuela;Pago móvil;3;12,25;36,75;Pagada;Descuento del 5 % aplicado por volumen
+F-1623;14/05/2026;Distribuidora Pacífico;Maracaibo, Venezuela;Pago móvil;2;9,90;19,80;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1624;01/04/2026;Importadora del Norte (Buenos Aires);Buenos Aires, Argentina;Efectivo;2;4,50;9,00;Pagada;
+F-1625;04/09/2026;Andrés González (Santiago);Santiago, Chile;Efectivo;23;9,90;227,70;Pagada;Descuento del 5 % aplicado por volumen
+F-1626;15/01/2026;Elena Silva;Valencia, Venezuela;Pago móvil;9;148,35;1.335,15;Pendiente;
+F-1627;22/09/2026;Carlos López (Barcelona);Barcelona, España;Efectivo;17;9,90;168,30;Pendiente;
+F-1628;05/05/2026;María García (Bogotá);Bogotá, Colombia;Zelle;17;11,38;193,46;Pendiente;
+F-1629;18/06/2025;María Flores;Valencia, Venezuela;Pago móvil;17;12,25;208,25;Pagada;"Llamar antes de pasar, ""portón azul"""
+F-1630;24/08/2025;Fernando Rojas;Valencia, Venezuela;Tarjeta;6;45,42;272,52;Anulada;Incluye instalación
+F-1631;04/08/2025;Luis Pérez (Quito);Quito, Ecuador;Transferencia;14;9,90;138,60;Pendiente;Cliente pidió factura a nombre de la empresa
+F-1632;06/01/2026;Importadora del Caribe (Lima);Lima, Perú;Transferencia;7;18,00;126,00;Pagada;Descuento del 5 % aplicado por volumen
+F-1633;09/06/2025;Grupo del Caribe (Lima);Lima, Perú;Zelle;18;249,99;4.499,82;Anulada;"Llamar antes de pasar, ""portón azul"""
+F-1634;04/08/2025;Servicios Ibérica (Santiago);Santiago, Chile;Pago móvil;7;249,99;1.749,93;Pendiente;
+F-1635;17/09/2025;Inversiones Ibérica (Buenos Aires);Buenos Aires, Argentina;Pago móvil;17;45,42;772,14;Pendiente;Descuento del 5 % aplicado por volumen
+F-1636;16/12/2026;Andrés González (Bogotá);Bogotá, Colombia;Tarjeta;19;103,39;1.964,41;Pendiente;Descuento del 5 % aplicado por volumen
+F-1637;23/12/2025;Ana Sánchez (Quito);Quito, Ecuador;Pago móvil;22;148,35;3.263,70;Pagada;
+F-1638;06/02/2025;Grupo Atlántico (Santiago);Santiago, Chile;Pago móvil;1;249,99;249,99;Pendiente;Pendiente de confirmar dirección
+F-1639;28/03/2025;Distribuidora del Sur;Valencia, Venezuela;Zelle;15;59,00;885,00;Pagada;Incluye instalación

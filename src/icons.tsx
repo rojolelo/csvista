@@ -1,0 +1,62 @@
+interface IconProps {
+  size?: number;
+}
+
+export function LogoMark({ size = 24 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="5.5" fill="#18211C" />
+      <rect x="4.6" y="5.8" width="2.6" height="2" rx="0.7" fill="#F4F5EF" />
+      <rect x="4.6" y="9.9" width="2.6" height="2" rx="0.7" fill="#F4F5EF" opacity="0.72" />
+      <rect x="4.6" y="14" width="2.6" height="2" rx="0.7" fill="#F4F5EF" opacity="0.42" />
+      <path d="M9.4 4.7v14.6" stroke="#D2452F" strokeWidth="1.3" strokeLinecap="round" />
+      <rect x="11.6" y="5.8" width="7.8" height="2" rx="0.7" fill="#F4F5EF" />
+      <rect x="11.6" y="9.9" width="5.4" height="2" rx="0.7" fill="#F4F5EF" opacity="0.72" />
+      <rect x="11.6" y="14" width="7" height="2" rx="0.7" fill="#F4F5EF" opacity="0.42" />
+    </svg>
+  );
+}
+
+const stroke = {
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.5,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
+
+export function IconFolder({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <path d="M2 4.6c0-.6.4-1 1-1h2.7l1.4 1.5H13c.6 0 1 .4 1 1V12c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1V4.6Z" />
+    </svg>
+  );
+}
+
+export function IconFile({ size = 14 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <path d="M4 2h5.2L12.5 5.3V14H4V2Z" />
+      <path d="M9 2v3.5h3.5" />
+    </svg>
+  );
+}
+
+export function IconColumns({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <rect x="2.2" y="3" width="11.6" height="10" rx="1.2" />
+      <path d="M6.1 3v10M9.9 3v10" />
+    </svg>
+  );
+}
+
+export function IconDrop({ size = 40 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" {...stroke} strokeWidth={2}>
+      <path d="M20 7v17" />
+      <path d="M13 17.5 20 24.5l7-7" />
+      <path d="M7 28.5v2.5c0 1.1.9 2 2 2h22c1.1 0 2-.9 2-2v-2.5" />
+    </svg>
+  );
+}
