@@ -3,5 +3,10 @@
   "identifier": "default",
   "description": "Permisos de la ventana principal de CSVista",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:allow-open"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-destroy",
+    "dialog:allow-open",
+    "dialog:allow-ask"
+  ]
 }

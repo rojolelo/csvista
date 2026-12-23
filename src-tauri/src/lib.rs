@@ -1,6 +1,8 @@
 mod csvcore;
 
+use std::collections::HashMap;
 use std::fs::File;
+use std::io::{BufWriter, Write};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -32,6 +34,7 @@ struct Table {
     offsets: Vec<u64>,
     delim: u8,
     cols: usize,
+    /// Filas de datos del archivo original (sin contar las insertadas en memoria).
     rows: u64,
     name: String,
     path: String,
@@ -39,6 +42,16 @@ struct Table {
     encoding: &'static str,
     build_ms: f64,
     header: Vec<String>,
+    /// Cambios sin guardar en filas originales: (fila original, columna) → valor.
+    edits: Mutex<HashMap<(u64, u32), String>>,
+    /// Filas nuevas creadas en memoria (sus celdas ya llevan el valor final).
+    inserted: Mutex<Vec<Vec<String>>>,
+    /// Orden de las filas cuando hay filas insertadas:
+    /// cada entrada es una fila original (`< rows`) o una fila insertada
+    /// (`rows + índice en inserted`). `None` = sin inserciones.
+    layout: Mutex<Option<Vec<u64>>>,
+    /// El archivo original tenía BOM (UTF-8 o UTF-16).
+    had_bom: bool,
 }
 
 impl Table {
@@ -53,6 +66,28 @@ impl Table {
             encoding: self.encoding.to_string(),
             build_ms: self.build_ms,
             header: self.header.clone(),
+        }
+    }
+}
+
+fn total_rows_of(layout: &Option<Vec<u64>>, orig_rows: u64) -> u64 {
+    match layout {
+        None => orig_rows,
+        Some(l) => l.len() as u64,
+    }
+}
+
+/// Traduce una fila lógica a (¿es original?, índice): fila original o índice en `inserted`.
+fn resolve_row(layout: &Option<Vec<u64>>, orig_rows: u64, row: u64) -> (bool, u64) {
+    match layout {
+        None => (true, row),
+        Some(l) => {
+            let v = l[row as usize];
+            if v < orig_rows {
+                (true, v)
+            } else {
+                (false, v - orig_rows)
+            }
         }
     }
 }
@@ -108,6 +143,9 @@ fn build_table(path: &str, delimiter: Option<&str>) -> Result<Table, String> {
     // el visor solo lee los bytes que ya estaban mapeados).
     let mmap = unsafe { Mmap::map(&file) }.map_err(|e| format!("No se pudo leer «{name}»: {e}"))?;
     drop(file);
+    let had_bom = mmap.starts_with(&[0xEF, 0xBB, 0xBF])
+        || mmap.starts_with(&[0xFF, 0xFE])
+        || mmap.starts_with(&[0xFE, 0xFF]);
 
     let mut encoding: &'static str = "UTF-8";
     let source = if let Some(decoded) = csvcore::decode_utf16(&mmap) {
@@ -176,6 +214,10 @@ fn build_table(path: &str, delimiter: Option<&str>) -> Result<Table, String> {
         encoding,
         build_ms,
         header,
+        edits: Mutex::new(HashMap::new()),
+        inserted: Mutex::new(Vec::new()),
+        layout: Mutex::new(None),
+        had_bom,
     })
 }
 
@@ -202,20 +244,346 @@ async fn get_rows(start: u64, count: u32, state: State<'_, AppState>) -> Result<
         .clone()
         .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
     let data = table.source.bytes();
-    let start = start.min(table.rows);
+    let layout = table.layout.lock().unwrap();
+    let inserted = table.inserted.lock().unwrap();
+    let edits = table.edits.lock().unwrap();
+    let total_rows = total_rows_of(&layout, table.rows);
+    let start = start.min(total_rows);
     let end = start
         .saturating_add(u64::from(count.min(500)))
-        .min(table.rows);
+        .min(total_rows);
     let mut rows = Vec::with_capacity((end - start) as usize);
     for r in start..end {
+        let (is_orig, idx) = resolve_row(&layout, table.rows, r);
+        if !is_orig {
+            // Fila nueva añadida en memoria.
+            let mut rec = inserted[idx as usize].clone();
+            rec.resize(table.cols, String::new());
+            rows.push(rec);
+            continue;
+        }
         let mut rec = Vec::with_capacity(table.cols.max(8));
-        csvcore::parse_record(data, table.offsets[(r + 1) as usize], table.delim, &mut rec);
+        csvcore::parse_record(data, table.offsets[(idx + 1) as usize], table.delim, &mut rec);
         if rec.len() < table.cols {
             rec.resize(table.cols, String::new());
+        }
+        if !edits.is_empty() {
+            for c in 0..table.cols {
+                if let Some(v) = edits.get(&(idx, c as u32)) {
+                    rec[c] = v.clone();
+                }
+            }
         }
         rows.push(rec);
     }
     Ok(RowWindow { start, rows })
+}
+
+/// Inserta una fila vacía en la posición lógica `index` (0 = arriba del todo,
+/// total = al final). Devuelve el número total de filas resultante.
+#[tauri::command]
+async fn insert_row(index: u64, state: State<'_, AppState>) -> Result<u64, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut layout_guard = table.layout.lock().unwrap();
+    let mut inserted = table.inserted.lock().unwrap();
+    let orig = table.rows;
+    let layout = layout_guard.get_or_insert_with(|| (0..orig).collect::<Vec<u64>>());
+    let at = (index as usize).min(layout.len());
+    let pool_idx = inserted.len() as u64;
+    inserted.push(vec![String::new(); table.cols]);
+    layout.insert(at, orig + pool_idx);
+    Ok(layout.len() as u64)
+}
+
+/// Duplica la fila lógica `index` justo debajo, con sus valores actuales
+/// (incluidos los cambios sin guardar). Devuelve el total de filas resultante.
+#[tauri::command]
+async fn duplicate_row(index: u64, state: State<'_, AppState>) -> Result<u64, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut layout_guard = table.layout.lock().unwrap();
+    let mut inserted = table.inserted.lock().unwrap();
+    let edits = table.edits.lock().unwrap();
+    let orig = table.rows;
+    let layout = layout_guard.get_or_insert_with(|| (0..orig).collect::<Vec<u64>>());
+    if layout.is_empty() {
+        return Err("No hay ninguna fila que duplicar.".to_string());
+    }
+    let at = (index as usize).min(layout.len() - 1);
+    let entry = layout[at];
+    let mut cells: Vec<String> = if entry < orig {
+        let mut rec = Vec::new();
+        csvcore::parse_record(
+            table.source.bytes(),
+            table.offsets[(entry + 1) as usize],
+            table.delim,
+            &mut rec,
+        );
+        if !edits.is_empty() {
+            rec.resize(table.cols, String::new());
+            for c in 0..table.cols {
+                if let Some(v) = edits.get(&(entry, c as u32)) {
+                    rec[c] = v.clone();
+                }
+            }
+        }
+        rec
+    } else {
+        inserted[(entry - orig) as usize].clone()
+    };
+    cells.resize(table.cols, String::new());
+    let pool_idx = inserted.len() as u64;
+    inserted.push(cells);
+    layout.insert(at + 1, orig + pool_idx);
+    Ok(layout.len() as u64)
+}
+
+/// Registra (o revierte) el cambio de una celda de datos en memoria.
+///
+/// Devuelve `true` si la celda queda distinta del archivo original (o no vacía
+/// en una fila nueva).
+#[tauri::command]
+async fn set_cell(
+    row: u64,
+    col: u32,
+    value: String,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    if col as usize >= table.cols {
+        return Err("Celda fuera de rango.".to_string());
+    }
+    let (is_orig, idx) = {
+        let layout = table.layout.lock().unwrap();
+        if row >= total_rows_of(&layout, table.rows) {
+            return Err("Celda fuera de rango.".to_string());
+        }
+        resolve_row(&layout, table.rows, row)
+    };
+    if !is_orig {
+        // Fila nueva: el valor se guarda directamente.
+        let mut inserted = table.inserted.lock().unwrap();
+        inserted[idx as usize][col as usize] = value.clone();
+        return Ok(!value.is_empty());
+    }
+    let mut rec = Vec::new();
+    csvcore::parse_record(
+        table.source.bytes(),
+        table.offsets[(idx + 1) as usize],
+        table.delim,
+        &mut rec,
+    );
+    let original = rec.get(col as usize).map(|s| s.as_str()).unwrap_or("");
+    let mut edits = table.edits.lock().unwrap();
+    if value == original {
+        edits.remove(&(idx, col));
+        Ok(false)
+    } else {
+        edits.insert((idx, col), value);
+        Ok(true)
+    }
+}
+
+/// Escribe en disco los cambios pendientes y vuelve a indexar el archivo.
+///
+/// - Sin filas insertadas: las filas sin cambios se copian byte a byte y solo
+///   se regeneran las filas editadas (mismo separador y entrecomillado correcto).
+/// - Con filas insertadas: se reescribe todo en el nuevo orden.
+/// - Se conserva Windows-1252 o UTF-8 (y el BOM si lo había); los archivos
+///   UTF-16 se guardan como UTF-8.
+#[tauri::command]
+async fn save_file(state: State<'_, AppState>) -> Result<FileMeta, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let edits: HashMap<(u64, u32), String> = table.edits.lock().unwrap().clone();
+    let layout: Option<Vec<u64>> = table.layout.lock().unwrap().clone();
+    let inserted: Vec<Vec<String>> = table.inserted.lock().unwrap().clone();
+    if edits.is_empty() && layout.is_none() {
+        return Ok(table.meta());
+    }
+
+    let path = std::path::PathBuf::from(&table.path);
+    let data = table.source.bytes();
+    let delim = table.delim;
+    let delim_str = (delim as char).to_string();
+    let orig_rows = table.rows;
+
+    // Windows-1252 se conserva si todos los valores nuevos caben en esa
+    // codificación; si no, se reescribe el archivo completo en UTF-8.
+    let was_cp1252 = table.encoding == "Windows-1252";
+    let cp1252 = was_cp1252
+        && edits.values().all(|v| csvcore::all_cp1252(v))
+        && inserted.iter().flatten().all(|v| csvcore::all_cp1252(v));
+    let transcode_all = was_cp1252 && !cp1252;
+    let write_bom = table.had_bom;
+    let line_end: &[u8] = if data.windows(2).any(|w| w == b"\r\n") {
+        b"\r\n"
+    } else {
+        b"\n"
+    };
+    let original_ends_with_newline = data.ends_with(b"\n") || data.ends_with(b"\r");
+
+    let file_name = path
+        .file_name()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "archivo".to_string());
+    let tmp = path.with_file_name(format!(".{file_name}.csvista-tmp"));
+
+    let mut by_row: HashMap<u64, Vec<(u32, String)>> = HashMap::new();
+    for ((r, c), v) in &edits {
+        by_row.entry(*r).or_default().push((*c, v.clone()));
+    }
+
+    let write_result = (|| -> Result<(), String> {
+        let file = File::create(&tmp)
+            .map_err(|e| format!("No se pudo crear el archivo temporal: {e}"))?;
+        let mut w = BufWriter::with_capacity(1 << 20, file);
+        let io = |e: std::io::Error| format!("No se pudo escribir el archivo: {e}");
+        let mut fields: Vec<String> = Vec::new();
+        let mut out: Vec<u8> = Vec::new();
+        if write_bom {
+            w.write_all(&[0xEF, 0xBB, 0xBF]).map_err(io)?;
+        }
+        match &layout {
+            None => {
+                let n = table.offsets.len();
+                for i in 0..n {
+                    let start = table.offsets[i] as usize;
+                    let end = if i + 1 < n {
+                        table.offsets[i + 1] as usize
+                    } else {
+                        data.len()
+                    };
+                    let row_edits = if i >= 1 {
+                        by_row.get(&((i - 1) as u64))
+                    } else {
+                        None
+                    };
+                    if row_edits.is_none() && !transcode_all {
+                        // Fila intacta (incluye su salto de línea original): bytes tal cual.
+                        w.write_all(&data[start..end]).map_err(io)?;
+                        continue;
+                    }
+                    csvcore::parse_record(data, start as u64, delim, &mut fields);
+                    if let Some(changes) = row_edits {
+                        let needed = changes
+                            .iter()
+                            .map(|(c, _)| *c as usize + 1)
+                            .max()
+                            .unwrap_or(0);
+                        if fields.len() < needed {
+                            fields.resize(needed, String::new());
+                        }
+                        for (c, v) in changes {
+                            fields[*c as usize] = v.clone();
+                        }
+                    }
+                    csvcore::write_record(&fields, delim, cp1252, &mut out);
+                    w.write_all(&out).map_err(io)?;
+                    if i + 1 < n || !original_ends_with_newline {
+                        w.write_all(line_end).map_err(io)?;
+                    }
+                }
+            }
+            Some(seq) => {
+                // Con filas insertadas: se reescribe todo en el nuevo orden,
+                // empezando por la cabecera original.
+                csvcore::parse_record(data, table.offsets[0], delim, &mut fields);
+                csvcore::write_record(&fields, delim, cp1252, &mut out);
+                w.write_all(&out).map_err(io)?;
+                w.write_all(line_end).map_err(io)?;
+                for &entry in seq {
+                    if entry < orig_rows {
+                        csvcore::parse_record(
+                            data,
+                            table.offsets[(entry + 1) as usize],
+                            delim,
+                            &mut fields,
+                        );
+                        if let Some(changes) = by_row.get(&entry) {
+                            let needed = changes
+                                .iter()
+                                .map(|(c, _)| *c as usize + 1)
+                                .max()
+                                .unwrap_or(0);
+                            if fields.len() < needed {
+                                fields.resize(needed, String::new());
+                            }
+                            for (c, v) in changes {
+                                fields[*c as usize] = v.clone();
+                            }
+                        }
+                    } else {
+                        fields = inserted[(entry - orig_rows) as usize].clone();
+                    }
+                    csvcore::write_record(&fields, delim, cp1252, &mut out);
+                    w.write_all(&out).map_err(io)?;
+                    w.write_all(line_end).map_err(io)?;
+                }
+            }
+        }
+        w.flush().map_err(io)?;
+        Ok(())
+    })();
+
+    if let Err(e) = write_result {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+
+    // En Windows no se puede reemplazar un archivo mientras está mapeado:
+    // soltamos la tabla actual y renombramos el temporal encima.
+    drop(table);
+    *state.table.lock().unwrap() = None;
+    let mut last_err = String::new();
+    let mut replaced = false;
+    for _ in 0..40 {
+        match std::fs::rename(&tmp, &path) {
+            Ok(_) => {
+                replaced = true;
+                break;
+            }
+            Err(e) => {
+                last_err = e.to_string();
+                std::thread::sleep(std::time::Duration::from_millis(15));
+            }
+        }
+    }
+    if !replaced {
+        let _ = std::fs::remove_file(&tmp);
+        // Restaurar la tabla original (el archivo sigue intacto).
+        if let Ok(t) = build_table(&table_path(&path), Some(&delim_str)) {
+            *state.table.lock().unwrap() = Some(Arc::new(t));
+        }
+        return Err(format!("No se pudo reemplazar el archivo: {last_err}"));
+    }
+
+    let fresh = build_table(&table_path(&path), Some(&delim_str))?;
+    let meta = fresh.meta();
+    *state.table.lock().unwrap() = Some(Arc::new(fresh));
+    Ok(meta)
+}
+
+fn table_path(p: &Path) -> String {
+    p.to_string_lossy().into_owned()
 }
 
 /// Devuelve filas de la vista transpuesta: cada columna original (empezando
@@ -242,7 +610,9 @@ async fn get_transposed(
         .min(table.cols as u64);
     let n = (end - start) as usize;
     let st = start as usize;
-    let data_rows = table.rows as usize;
+    let layout = table.layout.lock().unwrap();
+    let inserted = table.inserted.lock().unwrap();
+    let data_rows = total_rows_of(&layout, table.rows) as usize;
 
     let mut rows: Vec<Vec<String>> = Vec::with_capacity(n);
     if data_rows == 0 {
@@ -258,14 +628,23 @@ async fn get_transposed(
         row.push(table.header[t].clone());
         rows.push(row);
     }
+    let edits = table.edits.lock().unwrap();
     let mut rec = Vec::new();
     for r in 0..data_rows {
-        csvcore::parse_record(data, table.offsets[r + 1], table.delim, &mut rec);
+        let (is_orig, idx) = resolve_row(&layout, table.rows, r as u64);
+        if is_orig {
+            csvcore::parse_record(data, table.offsets[(idx + 1) as usize], table.delim, &mut rec);
+        } else {
+            rec = inserted[idx as usize].clone();
+        }
         for (i, t) in (st..st + n).enumerate() {
-            match rec.get(t) {
-                Some(v) => rows[i].push(v.clone()),
-                None => rows[i].push(String::new()),
+            let mut val = rec.get(t).cloned().unwrap_or_default();
+            if is_orig && !edits.is_empty() {
+                if let Some(v) = edits.get(&(idx, t as u32)) {
+                    val = v.clone();
+                }
             }
+            rows[i].push(val);
         }
     }
     for row in &mut rows {
@@ -296,6 +675,10 @@ pub fn run() {
             open_file,
             get_rows,
             get_transposed,
+            insert_row,
+            duplicate_row,
+            set_cell,
+            save_file,
             startup_path
         ])
         .run(tauri::generate_context!())

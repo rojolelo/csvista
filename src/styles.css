@@ -494,6 +494,110 @@ body.col-resizing * {
   border-radius: 2px;
 }
 
+.cell.edited {
+  position: relative;
+}
+
+/* Esquinita roja: la celda tiene cambios sin guardar */
+.cell.edited::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 0;
+  height: 0;
+  border-top: 5px solid var(--red);
+  border-left: 5px solid transparent;
+  pointer-events: none;
+}
+
+.cell.edited.sel::after {
+  top: 5px;
+  right: 5px;
+}
+
+/* Edición en línea */
+.cell.editing {
+  padding: 0 4px;
+}
+
+.cell-input {
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 1.5px solid var(--red);
+  border-radius: 3px;
+  background: #fffdfb;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(198, 58, 43, 0.16);
+  user-select: text;
+}
+
+.cell.num .cell-input {
+  text-align: right;
+  font-size: 12.5px;
+}
+
+/* Botón Guardar (aparece cuando hay cambios pendientes) */
+.btn-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  height: 32px;
+  padding: 0 10px 0 11px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--red);
+  color: #fff7f3;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.14s var(--ease),
+    transform 0.06s var(--ease);
+}
+
+.btn-save:hover {
+  background: #b23224;
+}
+
+.btn-save:active {
+  transform: translateY(1px);
+}
+
+.btn-save:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-save:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.save-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(24, 33, 28, 0.24);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.btn-save .btn-kbd {
+  margin-left: 2px;
+  background: rgba(255, 247, 243, 0.16);
+  color: rgba(255, 247, 243, 0.85);
+}
+
 .no-rows {
   position: absolute;
   left: 0;
@@ -689,6 +793,83 @@ body.col-resizing * {
   text-wrap: pretty;
 }
 
+/* ---------- Menú contextual de fila/celda ---------- */
+
+.ctx-menu {
+  position: fixed;
+  z-index: 70;
+  min-width: 216px;
+  padding: 5px;
+  background: var(--paper-2);
+  border: 1px solid var(--rule-strong);
+  border-radius: 7px;
+  box-shadow:
+    0 10px 30px rgba(24, 33, 28, 0.18),
+    0 2px 6px rgba(24, 33, 28, 0.1);
+  font-size: 12.5px;
+  animation: ctx-in 0.1s ease-out;
+}
+
+@keyframes ctx-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ctx-item svg {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.ctx-item:hover,
+.ctx-item:focus-visible {
+  background: #e7eee1;
+  outline: none;
+}
+
+.ctx-item:hover svg,
+.ctx-item:focus-visible svg {
+  color: var(--ink);
+}
+
+.ctx-key {
+  margin-left: auto;
+  padding-left: 18px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.ctx-sep {
+  height: 1px;
+  margin: 4px 7px;
+  background: var(--rule);
+}
+
 /* ---------- Barra de estado ---------- */
 
 .status {
@@ -828,6 +1009,16 @@ body.col-resizing * {
 @media (max-width: 980px) {
   .file-chip {
     max-width: 120px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .bar {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .btn-ghost .btn-label {
+    display: none;
   }
 }
 

@@ -317,6 +317,65 @@ pub fn detect_encoding(data: &[u8]) -> &'static str {
     }
 }
 
+/// Codifica un carácter en Windows-1252 si es representable.
+pub fn cp1252_byte(ch: char) -> Option<u8> {
+    const EXTRA: [(u8, char); 27] = [
+        (0x80, '€'), (0x82, '‚'), (0x83, 'ƒ'), (0x84, '„'), (0x85, '…'), (0x86, '†'), (0x87, '‡'),
+        (0x88, 'ˆ'), (0x89, '‰'), (0x8A, 'Š'), (0x8B, '‹'), (0x8C, 'Œ'), (0x8E, 'Ž'), (0x91, '‘'),
+        (0x92, '’'), (0x93, '“'), (0x94, '”'), (0x95, '•'), (0x96, '–'), (0x97, '—'), (0x98, '˜'),
+        (0x99, '™'), (0x9A, 'š'), (0x9B, '›'), (0x9C, 'œ'), (0x9E, 'ž'), (0x9F, 'Ÿ'),
+    ];
+    let cp = ch as u32;
+    if cp < 0x80 || (0xA0..=0xFF).contains(&cp) {
+        return Some(cp as u8);
+    }
+    EXTRA.iter().find(|(_, c)| *c == ch).map(|(b, _)| *b)
+}
+
+/// ¿Todos los caracteres del texto se pueden escribir en Windows-1252?
+pub fn all_cp1252(s: &str) -> bool {
+    s.chars().all(|c| cp1252_byte(c).is_some())
+}
+
+/// Serializa un registro CSV (sin salto de línea) en `out`.
+///
+/// Entrecomilla solo cuando hace falta (delimitador, comillas, saltos de línea
+/// o espacios al principio/final). Codifica en UTF-8 o Windows-1252.
+pub fn write_record(fields: &[String], delim: u8, cp1252: bool, out: &mut Vec<u8>) {
+    fn push_char(out: &mut Vec<u8>, ch: char, cp1252: bool) {
+        if cp1252 {
+            out.push(cp1252_byte(ch).unwrap_or(b'?'));
+        } else {
+            let mut buf = [0u8; 4];
+            out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
+        }
+    }
+    out.clear();
+    for (i, f) in fields.iter().enumerate() {
+        if i > 0 {
+            out.push(delim);
+        }
+        let needs_quote = f.bytes().any(|b| b == delim || b == b'"' || b == b'\n' || b == b'\r')
+            || f.starts_with(char::is_whitespace)
+            || f.ends_with(char::is_whitespace);
+        if needs_quote {
+            out.push(b'"');
+            for ch in f.chars() {
+                if ch == '"' {
+                    out.extend_from_slice(b"\"\"");
+                } else {
+                    push_char(out, ch, cp1252);
+                }
+            }
+            out.push(b'"');
+        } else {
+            for ch in f.chars() {
+                push_char(out, ch, cp1252);
+            }
+        }
+    }
+}
+
 /// Decodifica un archivo UTF-16 con BOM (LE o BE) a texto UTF-8 sin BOM.
 pub fn decode_utf16(data: &[u8]) -> Option<String> {
     if data.len() < 2 {
@@ -472,6 +531,48 @@ mod tests {
         assert_eq!(r[1], vec!["México", "12€"]);
         assert_eq!(detect_encoding(b"hola mundo\n"), "UTF-8");
         assert_eq!(detect_encoding(data), "Windows-1252");
+    }
+
+    #[test]
+    fn write_record_round_trip() {
+        let values = [
+            "simple",
+            "con,coma",
+            "con;punto y coma",
+            "dijo \"hola\"",
+            "dos\nlíneas",
+            "  espacios  ",
+            "",
+            "México 12€",
+            "pestaña\taquí",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect::<Vec<_>>();
+        for delim in [b',', b';', b'\t', b'|'] {
+            for cp1252 in [false, true] {
+                let mut bytes = Vec::new();
+                write_record(&values, delim, cp1252, &mut bytes);
+                let mut parsed = Vec::new();
+                parse_record(&bytes, 0, delim, &mut parsed);
+                assert_eq!(parsed, values, "delim={delim} cp1252={cp1252}");
+            }
+        }
+        // Campos sin caracteres especiales no se entrecomillan.
+        let mut out = Vec::new();
+        write_record(&["a".into(), "12,50".into()], b';', false, &mut out);
+        assert_eq!(String::from_utf8(out).unwrap(), "a;12,50");
+    }
+
+    #[test]
+    fn write_record_cp1252_bytes() {
+        let mut out = Vec::new();
+        write_record(&["México".into(), "12€".into()], b',', true, &mut out);
+        assert_eq!(out, b"M\xE9xico,12\x80");
+        assert!(all_cp1252("México 12€ — «ok»"));
+        assert!(!all_cp1252("emoji 😀"));
+        assert_eq!(cp1252_byte('😀'), None);
+        assert_eq!(cp1252_byte('ñ'), Some(0xF1));
     }
 
     #[test]

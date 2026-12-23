@@ -62,6 +62,33 @@ export function IconTranspose({ size = 15 }: IconProps) {
   );
 }
 
+export function IconCopy({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <rect x="5.4" y="5.4" width="8" height="8" rx="1.2" />
+      <path d="M3.4 10.6H3.2c-.44 0-.8-.36-.8-.8V3.4c0-.44.36-.8.8-.8h6.4c.44 0 .8.36.8.8v.2" />
+    </svg>
+  );
+}
+
+export function IconPlus({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <path d="M8 3.2v9.6M3.2 8h9.6" />
+    </svg>
+  );
+}
+
+export function IconSave({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <path d="M2.6 2.6h8.3l2.5 2.5v8.3H2.6V2.6Z" />
+      <path d="M5 2.6v3.6h5V2.6" />
+      <path d="M4.6 13.4V9.2h6.8v4.2" />
+    </svg>
+  );
+}
+
 export function IconDrop({ size = 40 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" {...stroke} strokeWidth={2}>

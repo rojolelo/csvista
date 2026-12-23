@@ -1,5 +1,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  RefObject,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { RowWindow, ViewMode } from "./types";
 import { fmtInt } from "./lib/format";
@@ -25,6 +29,12 @@ export interface Sel {
   col: number;
 }
 
+interface EditState {
+  row: number;
+  col: number;
+  value: string;
+}
+
 interface Props {
   /** Nombre mostrado del archivo (solo para accesibilidad). */
   name: string;
@@ -37,7 +47,18 @@ interface Props {
   gutterW: number;
   initialWindow: RowWindow;
   selection: Sel | null;
+  /** Permite editar celdas (solo vista normal). */
+  canEdit: boolean;
+  /** Filas con cambios pendientes: fila → columnas editadas. */
+  editedRows: ReadonlyMap<number, ReadonlySet<number>>;
+  /** Cambia tras guardar para volver a pedir las filas al backend. */
+  reloadToken: number;
+  /** Al cambiar `nonce`, desplaza hasta `row` y (si `edit`) edita su primera celda. */
+  reveal: { row: number; nonce: number; edit: boolean };
+  /** Clic derecho sobre una celda: (fila, columna, x, y) en coordenadas de pantalla. */
+  onCellMenu: (row: number, col: number, x: number, y: number) => void;
   onSelect: (s: Sel | null) => void;
+  onCellEdited: (row: number, col: number, edited: boolean) => void;
   onResizeColumn: (col: number, w: number) => void;
   onAutofit: (col: number) => void;
   onVisibleRange: (first: number, last: number) => void;
@@ -77,7 +98,18 @@ interface RowViewProps {
   numericCols: boolean[];
   /** Columna seleccionada en esta fila, o -1 si la fila no está seleccionada. */
   selectedCol: number;
+  /** Columnas con cambios sin guardar en esta fila. */
+  editedCols: ReadonlySet<number> | null;
+  /** Columna en edición en esta fila, o -1. */
+  editingCol: number;
+  editValue: string;
+  editInputRef: RefObject<HTMLInputElement | null>;
   onCellDown: (row: number, col: number) => void;
+  onCellDoubleClick: (row: number, col: number) => void;
+  onCellMenu: (row: number, col: number, x: number, y: number) => void;
+  onEditChange: (value: string) => void;
+  onEditKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>) => void;
+  onEditBlur: () => void;
 }
 
 /**
@@ -95,7 +127,16 @@ const RowView = memo(function RowView({
   widths,
   numericCols,
   selectedCol,
+  editedCols,
+  editingCol,
+  editValue,
+  editInputRef,
   onCellDown,
+  onCellDoubleClick,
+  onCellMenu,
+  onEditChange,
+  onEditKeyDown,
+  onEditBlur,
 }: RowViewProps) {
   const rowSelected = selectedCol >= 0;
   return (
@@ -109,22 +150,54 @@ const RowView = memo(function RowView({
       </div>
       {widths.map((w, c) => {
         const selected = selectedCol === c;
+        const editing = editingCol === c;
+        const edited = editedCols?.has(c) ?? false;
         const value = cells[c] ?? "";
         return (
           <div
             key={c}
             role="gridcell"
             aria-selected={selected}
-            className={`cell${numericCols[c] ? " num" : ""}${selected ? " sel" : ""}`}
+            className={`cell${numericCols[c] ? " num" : ""}${selected ? " sel" : ""}${edited ? " edited" : ""}${editing ? " editing" : ""}`}
             style={{ width: w }}
-            title={value.length > 0 ? value : undefined}
+            title={value.length > 0 && !editing ? value : undefined}
             onMouseDown={(e) => {
+              if (editing) return;
+              if (e.button === 2) {
+                // Clic derecho: seleccionar y abrir el menú contextual de la fila.
+                e.preventDefault();
+                onCellDown(r, c);
+                onCellMenu(r, c, e.clientX, e.clientY);
+                return;
+              }
               if (e.button !== 0) return;
               e.preventDefault();
               onCellDown(r, c);
             }}
+            onDoubleClick={() => {
+              if (!editing) onCellDoubleClick(r, c);
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!editing) onCellMenu(r, c, e.clientX, e.clientY);
+            }}
           >
-            <span className="cell-text">{value}</span>
+            {editing ? (
+              <input
+                ref={editInputRef}
+                className="cell-input"
+                value={editValue}
+                onChange={(e) => onEditChange(e.target.value)}
+                onKeyDown={onEditKeyDown}
+                onBlur={onEditBlur}
+                spellCheck={false}
+                autoComplete="off"
+                aria-label="Editar valor"
+              />
+            ) : (
+              <span className="cell-text">{value}</span>
+            )}
           </div>
         );
       })}
@@ -143,7 +216,13 @@ export default function TableView({
   gutterW,
   initialWindow,
   selection,
+  canEdit,
+  editedRows,
+  reloadToken,
+  reveal,
+  onCellMenu,
   onSelect,
+  onCellEdited,
   onResizeColumn,
   onAutofit,
   onVisibleRange,
@@ -158,6 +237,21 @@ export default function TableView({
   const dataRef = useRef<RowWindow>(initialWindow);
   const reqRef = useRef(0);
   const rafRef = useRef(0);
+
+  // ---- Edición de celdas ----
+  const [editing, setEditing] = useState<EditState | null>(null);
+  const editingRef = useRef<EditState | null>(null);
+  const editInputRef = useRef<HTMLInputElement>(null);
+  const editingKey = editing ? `${editing.row}:${editing.col}` : "";
+
+  useEffect(() => {
+    if (!editingKey) return;
+    const inp = editInputRef.current;
+    if (inp) {
+      inp.focus();
+      inp.select();
+    }
+  }, [editingKey]);
 
   // ---- Geometría ----
   const totalVirtual = rows * ROW_H;
@@ -198,6 +292,15 @@ export default function TableView({
     return () => ro.disconnect();
   }, []);
 
+  // ---- Recarga tras guardar (sin perder la posición del scroll) ----
+  useEffect(() => {
+    if (reloadToken === 0) return;
+    reqRef.current += 1;
+    const empty: RowWindow = { start: 0, rows: [] };
+    dataRef.current = empty;
+    setData(empty);
+  }, [reloadToken]);
+
   // ---- Carga perezosa de la ventana de filas visible ----
   useEffect(() => {
     if (rows === 0 || viewH === 0 || lastVis < firstVis) return;
@@ -223,7 +326,7 @@ export default function TableView({
         setData(w);
       })
       .catch((e) => onToast(String(e), "err"));
-  }, [firstVis, lastVis, rows, viewH, onToast, fetchCmd]);
+  }, [firstVis, lastVis, rows, viewH, onToast, fetchCmd, reloadToken]);
 
   useEffect(() => {
     onVisibleRange(firstVis, lastVis);
@@ -297,6 +400,119 @@ export default function TableView({
     [rows, cols, onSelect, scrollCellIntoView],
   );
 
+  const commitEdit = useCallback(
+    async (row: number, col: number, value: string) => {
+      try {
+        const isEdited = await invoke<boolean>("set_cell", { row, col, value });
+        // Reflejar el valor en la ventana cargada (el backend ya lo tiene).
+        const cur = dataRef.current;
+        const ri = row - cur.start;
+        if (ri >= 0 && ri < cur.rows.length && cur.rows[ri][col] !== value) {
+          const nextRows = cur.rows.slice();
+          const nextRow = nextRows[ri].slice();
+          nextRow[col] = value;
+          nextRows[ri] = nextRow;
+          const next: RowWindow = { start: cur.start, rows: nextRows };
+          dataRef.current = next;
+          setData(next);
+        }
+        onCellEdited(row, col, isEdited);
+      } catch (err) {
+        onToast(typeof err === "string" ? err : "No se pudo guardar el cambio", "err");
+      }
+    },
+    [onCellEdited, onToast],
+  );
+
+  const beginEdit = useCallback(
+    (r: number, c: number): boolean => {
+      if (!canEdit) return false;
+      const cur = dataRef.current;
+      const value = cur.rows[r - cur.start]?.[c];
+      if (value === undefined) return false;
+      const e: EditState = { row: r, col: c, value };
+      editingRef.current = e;
+      setEditing(e);
+      scrollCellIntoView(r, c);
+      return true;
+    },
+    [canEdit, scrollCellIntoView],
+  );
+
+  const finishEdit = useCallback(
+    (commit: boolean, move?: { row: number; col: number }) => {
+      const e = editingRef.current;
+      if (!e) return;
+      editingRef.current = null;
+      setEditing(null);
+      scrollRef.current?.focus({ preventScroll: true });
+      if (commit) void commitEdit(e.row, e.col, e.value);
+      if (move) moveSel(move.row, move.col);
+    },
+    [commitEdit, moveSel],
+  );
+
+  const onEditChange = useCallback((value: string) => {
+    const e = editingRef.current;
+    if (!e) return;
+    const ne = { ...e, value };
+    editingRef.current = ne;
+    setEditing(ne);
+  }, []);
+
+  const onEditKeyDown = useCallback(
+    (e: ReactKeyboardEvent<HTMLInputElement>) => {
+      e.stopPropagation();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        finishEdit(true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        finishEdit(false);
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        const cur = editingRef.current;
+        if (!cur) return;
+        finishEdit(true, { row: cur.row, col: cur.col + (e.shiftKey ? -1 : 1) });
+      }
+    },
+    [finishEdit],
+  );
+
+  const onEditBlur = useCallback(() => {
+    finishEdit(true);
+  }, [finishEdit]);
+
+  const onCellDoubleClick = useCallback(
+    (r: number, c: number) => {
+      beginEdit(r, c);
+    },
+    [beginEdit],
+  );
+
+  // Tras insertar/duplicar una fila: desplazarse hasta ella y (si toca)
+  // editarla cuando lleguen sus datos.
+  const pendingRevealRef = useRef<{ row: number; edit: boolean } | null>(null);
+  useEffect(() => {
+    if (reveal.nonce === 0) return;
+    pendingRevealRef.current = { row: reveal.row, edit: reveal.edit };
+    scrollCellIntoView(reveal.row, 0);
+  }, [reveal, scrollCellIntoView]);
+
+  useEffect(() => {
+    const pr = pendingRevealRef.current;
+    if (pr === null) return;
+    // Ojo: `data` puede ser todavía la ventana anterior; la vigente está en dataRef.
+    const cur = dataRef.current;
+    if (pr.row < cur.start || pr.row >= cur.start + cur.rows.length) return;
+    if (pr.edit) {
+      if (beginEdit(pr.row, 0)) pendingRevealRef.current = null;
+    } else {
+      pendingRevealRef.current = null;
+      scrollRef.current?.focus({ preventScroll: true });
+    }
+  }, [data, beginEdit]);
+
   const onCellDown = useCallback(
     (r: number, c: number) => {
       onSelect({ row: r, col: c });
@@ -328,12 +544,33 @@ export default function TableView({
   );
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).tagName === "INPUT") return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key;
     if (mod && key.toLowerCase() === "c") {
       if (selection) {
         e.preventDefault();
         void copyCell(selection.row, selection.col);
+      }
+      return;
+    }
+    // Tecla Menú o Shift+F10: menú contextual de la celda seleccionada.
+    if (selection && (key === "ContextMenu" || (e.shiftKey && key === "F10"))) {
+      e.preventDefault();
+      const el = scrollRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        let left = gutterW;
+        for (let i = 0; i < selection.col; i++) left += widths[i] ?? 0;
+        const rowTop = scaled
+          ? (selection.row - firstVis) * ROW_H
+          : selection.row * ROW_H - scrollTop;
+        onCellMenu(
+          selection.row,
+          selection.col,
+          rect.left + left - el.scrollLeft + 24,
+          rect.top + HEADER_H + rowTop + ROW_H,
+        );
       }
       return;
     }
@@ -345,6 +582,11 @@ export default function TableView({
         e.preventDefault();
         moveSel(0, 0);
       }
+      return;
+    }
+    if (canEdit && (key === "Enter" || key === "F2")) {
+      e.preventDefault();
+      beginEdit(selection.row, selection.col);
       return;
     }
     const page = Math.max(1, Math.floor(viewH / ROW_H) - 1);
@@ -375,6 +617,7 @@ export default function TableView({
         next = mod ? { row: rows - 1, col: cols - 1 } : { row: selection.row, col: cols - 1 };
         break;
       case "Enter":
+        // Solo se llega aquí cuando la edición no está disponible.
         next = { row: selection.row + 1, col: selection.col };
         break;
       case "Escape":
@@ -464,21 +707,33 @@ export default function TableView({
         </div>
 
         <div className="rows" style={{ height: totalHeight }}>
-          {rendered.map(({ r, cells, top }) => (
-            <RowView
-              key={r}
-              r={r}
-              cells={cells}
-              top={top}
-              width={totalWidth}
-              gutterW={gutterW}
-              gutterLabel={fmtInt(r + 1)}
-              widths={widths}
-              numericCols={numericCols}
-              selectedCol={selection && selection.row === r ? selection.col : -1}
-              onCellDown={onCellDown}
-            />
-          ))}
+          {rendered.map(({ r, cells, top }) => {
+            const isEditingRow = editing !== null && editing.row === r;
+            return (
+              <RowView
+                key={r}
+                r={r}
+                cells={cells}
+                top={top}
+                width={totalWidth}
+                gutterW={gutterW}
+                gutterLabel={fmtInt(r + 1)}
+                widths={widths}
+                numericCols={numericCols}
+                selectedCol={selection && selection.row === r ? selection.col : -1}
+                editedCols={editedRows.get(r) ?? null}
+                editingCol={isEditingRow ? editing.col : -1}
+                editValue={isEditingRow ? editing.value : ""}
+                editInputRef={editInputRef}
+                onCellDown={onCellDown}
+                onCellDoubleClick={onCellDoubleClick}
+                onCellMenu={onCellMenu}
+                onEditChange={onEditChange}
+                onEditKeyDown={onEditKeyDown}
+                onEditBlur={onEditBlur}
+              />
+            );
+          })}
           {rows === 0 && (
             <div className="no-rows">Este archivo solo tiene cabecera: no hay filas de datos.</div>
           )}

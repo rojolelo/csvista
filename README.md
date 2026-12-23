@@ -1,6 +1,6 @@
 # CSVista
 
-Visor de CSV para Windows, de **solo lectura** y pensado para abrir archivos enormes al instante. Hecho con **Tauri 2 + Rust + React**.
+Visor de CSV para Windows pensado para abrir archivos enormes al instante, con edición mínima: cambiar el valor de una celda, insertar filas donde quieras y duplicar filas. Hecho con **Tauri 2 + Rust + React**.
 
 > **Nota:** proyecto creado 100 % con IA (código, diseño y pruebas asistidos por IA) para uso personal.
 
@@ -16,9 +16,24 @@ Visor de CSV para Windows, de **solo lectura** y pensado para abrir archivos eno
 - Comillas, comillas escapadas (`""`), saltos de línea dentro de campos, CRLF/LF/CR, líneas en blanco y filas irregulares.
 - Columnas numéricas alineadas a la derecha en monoespaciada, resto en sans.
 - Redimensionar columnas arrastrando el borde; doble clic para ajustar una; botón **Ajustar columnas** para todas.
-- Navegación con teclado (`↑ ↓ ← →`, `Inicio`, `Fin`, `RePág`, `AvPág`, `Ctrl+Inicio`, `Ctrl+Fin`) y `Ctrl+C` para copiar la celda seleccionada.
-- **Vista transpuesta** (botón **Transponer** o `Ctrl+T`): intercambia filas y columnas. Cada columna original pasa a ser una fila (`Campo | Fila 1 | Fila 2 | …`), ideal para archivos anchos con pocas filas y para no hacer scroll lateral. Si el archivo es un único registro (sin filas de datos), cada valor se muestra como una fila en una sola columna. Disponible para archivos con hasta 200 filas de datos.
-- Sin edición, sin nube, sin telemetría: el archivo se mapea en memoria en solo lectura.
+- Navegación con teclado (`↑ ↓ ← →`, `Inicio`, `Fin`, `RePág`, `AvPág`, `Ctrl+Inicio`, `Ctrl+Fin`).
+- **Copiar sin editar**: selecciona una celda y pulsa `Ctrl+C` (o clic derecho → **Copiar valor**). Nunca entra en modo edición.
+- **Vista transpuesta** (botón **Transponer** o `Ctrl+T`): intercambia filas y columnas. Cada columna original pasa a ser una fila (`Campo | Fila 1 | Fila 2 | …`), ideal para archivos anchos con pocas filas. Si el archivo es un único registro, cada valor se muestra como una fila en una sola columna. Disponible hasta 200 filas de datos.
+- Sin nube ni telemetría: todo ocurre en tu equipo y el archivo solo se escribe cuando pulsas **Guardar**.
+
+## Editar, insertar y duplicar filas
+
+![Menú contextual de fila](docs/edicion.png)
+
+- **Cambiar una celda**: doble clic sobre ella (o `Enter` / `F2` con la celda seleccionada), escribe el valor y `Enter` para confirmar o `Esc` para cancelar. `Tab` confirma y pasa a la siguiente columna.
+- **Añadir fila**: botón **Añadir fila** en la barra (la añade al final y abre su primera celda para escribir).
+- **Insertar donde quieras**: clic derecho sobre una fila → **Insertar fila arriba** o **Insertar fila abajo**.
+- **Duplicar fila**: clic derecho → **Duplicar fila** (la copia justo debajo con sus valores actuales, incluidos los cambios sin guardar).
+- Las celdas modificadas llevan una **esquinita roja**; las filas nuevas se marcan como cambios pendientes.
+- **Guardar**: botón rojo **Guardar** (aparece cuando hay cambios) o `Ctrl+S`. Escribe el archivo en disco y lo vuelve a indexar sin perder la posición del scroll.
+- Si intentas abrir otro archivo, cambiar el separador o cerrar la ventana con cambios sin guardar, la app pide confirmación.
+- La edición solo está activa en la vista normal (en la vista transpuesta se puede ver y copiar, no editar).
+- Al guardar: las filas no tocadas se copian byte a byte si no hay filas insertadas; las editadas se regeneran con el mismo separador y entrecomillado correctos. Se conserva Windows-1252 o UTF-8 (y el BOM si lo había). Los archivos UTF-16 se guardan como UTF-8.
 
 ## Vista transpuesta
 
@@ -36,8 +51,6 @@ Medido en este equipo (12 hilos, 32 GB de RAM, Windows 11) con un CSV de **1.000
 | Analizar 100 filas | **0,07 ms** |
 | Abrir el archivo en la app (mapear, detectar y indexar) | **~90 ms** (medido en la barra inferior) |
 
-Tamaños: ejecutable **4,7 MB**, instalador **1,78 MB**.
-
 Archivos de hasta 1.000.000 de filas se desplazan de forma continua. Por encima de eso, el scroll se asigna proporcionalmente para que el último registro siga siendo alcanzable (Chromium limita la altura de un elemento a ~33,5 millones de píxeles).
 
 ## Cómo está optimizado
@@ -46,6 +59,7 @@ Archivos de hasta 1.000.000 de filas se desplazan de forma continua. Por encima 
 - **Índice de offsets**: una pasada con `memchr` (SIMD) guarda solo el offset de inicio de cada registro (8 bytes por fila). Las filas nunca se analizan por adelantado.
 - **Lectura perezosa**: el frontend pide ventanas de filas (`get_rows`, o `get_transposed` en la vista transpuesta) y el backend parsea únicamente esas filas.
 - **Virtualización propia**: filas de altura fija, solo lo visible (+ margen) está en el DOM, sin librerías de tablas. Las filas están memorizadas (`React.memo`), así que al desplazarse solo se montan las nuevas.
+- **Edición ligera**: los cambios viven en memoria (mapa de celdas editadas + filas insertadas); al guardar, las filas intactas se copian tal cual, así que el coste es proporcional a lo modificado.
 - **Perfil de release**: `opt-level = 3`, LTO, `codegen-units = 1`, `strip`, `panic = "abort"`.
 - **Fuentes empaquetadas** (IBM Plex Sans/Mono) para que la app sea 100 % offline.
 
@@ -58,7 +72,7 @@ npm install
 npm run tauri dev
 ```
 
-Pruebas del núcleo CSV (índice, comillas, codificaciones, detección de separador):
+Pruebas del núcleo CSV (índice, comillas, codificaciones, detección de separador, serialización):
 
 ```powershell
 cd src-tauri
@@ -74,7 +88,7 @@ npm run tauri build
 Salidas:
 
 - Ejecutable portable: `src-tauri/target/release/csvista.exe`
-- Instalador NSIS: `src-tauri/target/release/bundle/nsis/CSVista_1.0.0_x64-setup.exe`
+- Instalador NSIS: `src-tauri/target/release/bundle/nsis/CSVista_1.1.0_x64-setup.exe`
 
 El instalador registra la asociación con `.csv` y `.tsv` (rol «Visor») y se instala por usuario, sin permisos de administrador.
 
@@ -88,17 +102,17 @@ El workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) com
 | macOS Apple Silicon | `macos-latest` | `aarch64-apple-darwin` | `CSVista_x.y.z_aarch64.dmg` |
 | Linux x64 (.deb) | `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `CSVista_x.y.z_amd64.deb` |
 
-macOS y Linux **no se pueden compilar desde Windows**: necesitan Xcode/SDK de macOS o las librerías de WebKit de Linux. Por eso la compilación cruzada se hace en GitHub Actions (gratis en repos privados con cuota mensual; los minutos de macOS cuentan ×10 y los de Windows ×2).
+macOS y Linux **no se pueden compilar desde Windows**: necesitan Xcode/SDK de macOS o las librerías de WebKit de Linux. Por eso la compilación cruzada se hace en GitHub Actions (gratis en repos privados con cuota mensual; los minutos de macOS cuentan ×10 y los de Windows ×2). Windows de 32 bits no se distribuye.
 
 ### Publicar una versión (automático)
 
 1. Sube la versión en los tres sitios: `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` (y actualiza el lock con `npm install --package-lock-only`).
 2. Crea y empuja el tag:
    ```powershell
-   git tag v1.0.1
-   git push origin v1.0.1
+   git tag v1.1.1
+   git push origin v1.1.1
    ```
-3. El workflow se dispara solo. Cuando terminen los 4 trabajos, ve a **Releases → borrador `v1.0.1`**, revisa los archivos y pulsa **Publish release** (o `gh release edit v1.0.1 --draft=false`).
+3. El workflow se dispara solo. Cuando terminen los 3 trabajos, ve a **Releases → borrador `v1.1.1`**, revisa los archivos y pulsa **Publish release** (o `gh release edit v1.1.1 --draft=false`).
 
 También se puede lanzar a mano desde **Actions → Release → Run workflow** (sin tag, usa la versión de `tauri.conf.json`).
 
@@ -125,10 +139,10 @@ npm ci && npm run tauri build -- --bundles deb
 Después, con [GitHub CLI](https://cli.github.com/):
 
 ```powershell
-gh release create v1.0.1 --title "CSVista v1.0.1" --notes "Novedades…" `
-  CSVista_1.0.1_x64-setup.exe CSVista_1.0.1_portable_x64.zip ...
+gh release create v1.1.1 --title "CSVista v1.1.1" --notes "Novedades…" `
+  CSVista_1.1.1_x64-setup.exe CSVista_1.1.1_portable_x64.zip ...
 # Añade --draft para revisarlo antes de publicar; para adjuntar más tarde:
-gh release upload v1.0.1 archivo-extra.zip
+gh release upload v1.1.1 archivo-extra.zip
 ```
 
 O desde la web: **Releases → Draft a new release → elige/crea el tag → arrastra los archivos → Publish release**.
@@ -138,23 +152,25 @@ O desde la web: **Releases → Draft a new release → elige/crea el tag → arr
 ```
 csv-viewer/
 ├─ src/                     Frontend React + TypeScript
-│  ├─ App.tsx               Barra, estado, atajos, arrastrar y soltar, estado vacío
-│  ├─ TableView.tsx         Tabla virtualizada, selección, redimensionado
+│  ├─ App.tsx               Barra, estado, atajos, menú contextual, confirmaciones
+│  ├─ TableView.tsx         Tabla virtualizada, selección, edición en línea, redimensionado
 │  ├─ lib/format.ts         Formato es-ES, anchos de columna, detección de numéricos
 │  └─ styles.css            Tema «hoja contable» (papel verde, tinta, lápiz rojo)
 ├─ src-tauri/
-│  ├─ src/csvcore.rs        Núcleo: index(), parse_record(), sniff_delimiter(), tests
-│  ├─ src/lib.rs            Comandos Tauri: open_file, get_rows, get_transposed, startup_path
+│  ├─ src/csvcore.rs        Núcleo: index(), parse_record(), write_record(), sniff_delimiter(), tests
+│  ├─ src/lib.rs            Comandos Tauri: open_file, get_rows, get_transposed, insert_row,
+│  │                        duplicate_row, set_cell, save_file, startup_path
 │  ├─ tauri.conf.json       Ventana, CSP, iconos, asociaciones de archivo
-│  └─ capabilities/         Permisos (solo diálogo de apertura)
+│  └─ capabilities/         Permisos (diálogo de apertura/confirmación, destruir ventana)
 └─ samples/                 Archivos de ejemplo (ventas, inventario cp1252, UTF-16, comillas)
 ```
 
 ## Limitaciones conocidas
 
-- Windows de 64 bits únicamente (Tauri también compilaría para macOS/Linux, pero no se ha probado).
-- Solo lectura.
-- Si el archivo se modifica mientras está abierto, el visor puede mostrar una instantánea inconsistente; vuelve a abrirlo.
+- Windows de 64 bits únicamente (el workflow también compila macOS Apple Silicon y Linux .deb; no se han probado en ejecución aquí).
+- Edición mínima: no se pueden borrar filas ni columnas, ni editar la cabecera, ni añadir/eliminar columnas.
+- La vista transpuesta está limitada a archivos con **hasta 200 filas de datos** (el botón se desactiva en archivos más largos) y no virtualiza en horizontal; en ella no se edita.
+- Al guardar con filas insertadas se reescribe el archivo completo con el formato normalizado (mismo separador, comillas solo cuando hacen falta y el mismo tipo de salto de línea predominante).
+- Si el archivo se modifica fuera de CSVista mientras está abierto, la app puede mostrar una instantánea inconsistente; vuelve a abrirlo.
 - Los archivos de más de un millón de filas se desplazan en saltos proporcionales (una fila por tick) en lugar de píxel a píxel.
-- La vista transpuesta está limitada a archivos con **hasta 200 filas de datos** (el botón se desactiva en archivos más largos) y no virtualiza en horizontal: con muchas filas originales la tabla transpuesta tendría demasiadas columnas.
-- No es un editor de CSV ni una hoja de cálculo: sin fórmulas, filtros ni exportación.
+- No es una hoja de cálculo: sin fórmulas, filtros, ordenación ni exportación.
