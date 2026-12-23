@@ -78,6 +78,62 @@ Salidas:
 
 El instalador registra la asociación con `.csv` y `.tsv` (rol «Visor») y se instala por usuario, sin permisos de administrador.
 
+## Releases (GitHub)
+
+El workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) compila la app en cada sistema operativo y adjunta los binarios a un **borrador de release**:
+
+| Plataforma | Runner | Destino | Archivos generados |
+|---|---|---|---|
+| Windows x64 | `windows-latest` | `x86_64-pc-windows-msvc` | `CSVista_x.y.z_x64-setup.exe` + `CSVista_x.y.z_portable_x64.zip` |
+| Windows x86 (32 bits) | `windows-latest` | `i686-pc-windows-msvc` | `CSVista_x.y.z_x86-setup.exe` + `CSVista_x.y.z_portable_x86.zip` |
+| macOS Apple Silicon | `macos-latest` | `aarch64-apple-darwin` | `CSVista_x.y.z_aarch64.dmg` |
+| Linux x64 (.deb) | `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `csvista_x.y.z_amd64.deb` |
+
+macOS y Linux **no se pueden compilar desde Windows**: necesitan Xcode/SDK de macOS o las librerías de WebKit de Linux. Por eso la compilación cruzada se hace en GitHub Actions (gratis en repos privados con cuota mensual; los minutos de macOS cuentan ×10 y los de Windows ×2).
+
+### Publicar una versión (automático)
+
+1. Sube la versión en los tres sitios: `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` (y actualiza el lock con `npm install --package-lock-only`).
+2. Crea y empuja el tag:
+   ```powershell
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+3. El workflow se dispara solo. Cuando terminen los 4 trabajos, ve a **Releases → borrador `v1.0.1`**, revisa los archivos y pulsa **Publish release** (o `gh release edit v1.0.1 --draft=false`).
+
+También se puede lanzar a mano desde **Actions → Release → Run workflow** (sin tag, usa la versión de `tauri.conf.json`).
+
+### Publicar una versión (manual)
+
+Sin CI, cada binario solo se puede generar en su sistema operativo:
+
+```powershell
+# En Windows (x64; para 32 bits añade --target i686-pc-windows-msvc)
+npm ci
+npm run tauri build
+# → src-tauri/target/release/bundle/nsis/CSVista_x.y.z_x64-setup.exe
+# → src-tauri/target/release/csvista.exe (portable)
+```
+
+```bash
+# En macOS (Apple Silicon)
+npm ci && npm run tauri build -- --bundles app,dmg
+# En Linux (Ubuntu/Pop!_OS):
+sudo apt install libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+npm ci && npm run tauri build -- --bundles deb
+```
+
+Después, con [GitHub CLI](https://cli.github.com/):
+
+```powershell
+gh release create v1.0.1 --title "CSVista v1.0.1" --notes "Novedades…" `
+  CSVista_1.0.1_x64-setup.exe CSVista_1.0.1_portable_x64.zip ...
+# Añade --draft para revisarlo antes de publicar; para adjuntar más tarde:
+gh release upload v1.0.1 archivo-extra.zip
+```
+
+O desde la web: **Releases → Draft a new release → elige/crea el tag → arrastra los archivos → Publish release**.
+
 ## Estructura
 
 ```
