@@ -186,15 +186,13 @@ csv-viewer/
 
 ## Licencia
 
-**PolyForm Noncommercial 1.0.0** (source-available; no es «open source» según OSI). Texto completo en [`LICENSE.md`](LICENSE.md).
+**MIT + Commons Clause v1.0** (source-available; no es «open source» según OSI). Texto completo en [`LICENSE.md`](LICENSE.md).
 
 En resumen (el texto de `LICENSE.md` manda):
 
-- **Puedes** usar, copiar, modificar y distribuir CSVista para fines **no comerciales**: uso personal, hobby, estudio, investigación, proyectos amateur, y también organizaciones sin ánimo de lucro, instituciones educativas, administraciones públicas, sanidad o protección del medio ambiente (aunque tengan financiación).
-- **No puedes** venderlo, cobrar por su uso ni usarlo con fines comerciales (por ejemplo, como herramienta de trabajo en una empresa con ánimo de lucro) sin permiso.
-- **Debes** conservar el aviso de copyright y darlo con cualquier copia o trabajo derivado:
-  `Required Notice: Copyright (c) 2026 Ronny Legones (rojolelo) - https://github.com/rojolelo/csvista`
-  y entregar también una copia de la licencia (o su URL).
-- Se concede uso de patentes, pero si demandas alegando que CSVista infringe una patente, la licencia termina. Sin garantía ni responsabilidad.
+- **Puedes** usar, copiar, modificar, fusionar, publicar, distribuir y sublicenciar CSVista, también **en el trabajo y en empresas con ánimo de lucro**, con fines comerciales o no.
+- **No puedes vender CSVista** ni cobrar a terceros por un producto o servicio cuyo valor derive entera o sustancialmente de su funcionalidad (copias pagadas, hosting/SaaS, consultoría o soporte sobre él). Sí puedes integrarlo en un producto más amplio que aporte valor propio.
+- **Debes** conservar en todas las copias o porciones sustanciales el aviso de copyright y la licencia completos (MIT + el aviso de Commons Clause). No hace falta mostrar crédito en la interfaz.
+- Se concede el derecho a sublicenciar bajo estos mismos términos y no hay obligación de compartir las modificaciones (sin copyleft). Sin garantía ni responsabilidad.
 
-¿Uso comercial u otra licencia? Abre un issue o contacta con [@rojolelo](https://github.com/rojolelo).
+¿Quieres venderlo o tienes dudas de si tu producto encaja? Abre un issue o contacta con [@rojolelo](https://github.com/rojolelo).

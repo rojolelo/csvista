@@ -3,7 +3,7 @@ name = "csvista"
 version = "1.2.1"
 description = "Visor de CSV ultrarrápido, de solo lectura"
 authors = ["Ronny Legones (rojolelo)"]
-license = "PolyForm-Noncommercial-1.0.0"
+license = "MIT AND LicenseRef-Commons-Clause"
 edition = "2021"
 
 [lib]
