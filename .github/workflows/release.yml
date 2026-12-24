@@ -10,6 +10,9 @@ permissions:
   contents: write
 
 jobs:
+  # Windows y Linux. Para omitir macOS en una release concreta (sin gastar
+  # minutos de macOS), define la variable de repositorio SKIP_MACOS=true antes
+  # de empujar el tag y bórrala después.
   build:
     name: ${{ matrix.arch }} · ${{ matrix.os_name }}
     strategy:
@@ -21,11 +24,6 @@ jobs:
             target: x86_64-pc-windows-msvc
             arch: x64
             bundles: nsis
-          - platform: macos-latest
-            os_name: macOS Apple Silicon
-            target: aarch64-apple-darwin
-            arch: arm64
-            bundles: app,dmg
           - platform: ubuntu-22.04
             os_name: Linux x64 (.deb)
             target: x86_64-unknown-linux-gnu
@@ -72,19 +70,18 @@ jobs:
           tagName: v__VERSION__
           releaseName: "CSVista v__VERSION__"
           releaseBody: |
-            Visor de CSV ultrarrápido y de solo lectura. Proyecto creado 100 % con IA para uso personal.
+            Visor de CSV para Windows con edición y selección tipo hoja de cálculo. Proyecto creado 100 % con IA para uso personal.
 
             ### Descargas
 
             - **Windows x64**: `CSVista___VERSION___x64-setup.exe` (instalador) y `CSVista___VERSION___portable_x64.zip` (portable)
-            - **macOS Apple Silicon (arm64)**: `CSVista___VERSION___aarch64.dmg`
             - **Linux x64 (Ubuntu, Pop!_OS y derivados de Debian/Ubuntu)**: `CSVista___VERSION___amd64.deb`
+            - **macOS Apple Silicon (arm64)**: `CSVista___VERSION___aarch64.dmg` (cuando no se omite macOS)
 
             ### Notas
 
-            - Los binarios no están firmados. En macOS, la primera vez ábrelo con clic derecho → Abrir. En Windows, SmartScreen puede pedir confirmación.
+            - Los binarios no están firmados. En Windows, SmartScreen puede pedir confirmación; en macOS, la primera vez ábrelo con clic derecho → Abrir.
             - El `.deb` se compiló en Ubuntu 22.04 (glibc 2.35): funciona en Ubuntu 22.04+ y Pop!_OS 22.04+.
-            - La vista **Transponer** está disponible para archivos con hasta 200 filas de datos.
           releaseDraft: true
           prerelease: false
           args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
@@ -101,3 +98,41 @@ jobs:
           $zip = "CSVista_${version}_portable_${{ matrix.arch }}.zip"
           Compress-Archive -Path $exe -DestinationPath $zip -CompressionLevel Optimal
           gh release upload $tag $zip --clobber
+
+  macos:
+    name: arm64 · macOS Apple Silicon
+    if: vars.SKIP_MACOS != 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Caché de Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: aarch64-apple-darwin
+
+      - name: Instalar dependencias del frontend
+        run: npm ci
+
+      - name: Compilar y adjuntar al borrador de release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "CSVista v__VERSION__"
+          releaseDraft: true
+          prerelease: false
+          args: --target aarch64-apple-darwin --bundles app,dmg
