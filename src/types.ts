@@ -1,3 +1,5 @@
+export type ViewMode = "normal" | "transposed";
+
 export interface FileMeta {
   name: string;
   path: string;
@@ -11,9 +13,32 @@ export interface FileMeta {
   header: string[];
 }
 
-export type ViewMode = "normal" | "transposed";
-
 export interface RowWindow {
   start: number;
   rows: string[][];
+}
+
+/**
+ * Selección de la tabla:
+ * - `kind: "cell"`: rectángulo entre (anchorRow, anchorCol) y (focusRow, focusCol).
+ * - `kind: "row"`: filas completas entre anchorRow y focusRow.
+ */
+export interface Selection {
+  anchorRow: number;
+  anchorCol: number;
+  focusRow: number;
+  focusCol: number;
+  kind: "cell" | "row";
+}
+
+export interface CellChange {
+  row: number;
+  col: number;
+  value: string;
+}
+
+export interface DeleteResult {
+  total: number;
+  insertedRemoved: number;
+  origRemoved: number;
 }

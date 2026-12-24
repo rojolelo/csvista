@@ -443,6 +443,7 @@ body.col-resizing * {
   font-size: 11px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
 
 .row.alt .gutter {
@@ -456,6 +457,11 @@ body.col-resizing * {
 .row.selrow .gutter {
   color: var(--red);
   font-weight: 500;
+  background: #f6e7e2;
+}
+
+.row.selrow:hover .gutter {
+  background: #f1ded8;
 }
 
 .cell {
@@ -487,8 +493,17 @@ body.col-resizing * {
   text-align: right;
 }
 
-.cell.sel,
-.row:hover .cell.sel {
+/* Rango seleccionado (arrastrando, con Shift o fila completa) */
+.cell.rsel,
+.row:hover .cell.rsel {
+  background: #faede8;
+}
+
+/* Celda con el foco: anillo rojo tipo lápiz */
+.cell.focus,
+.row:hover .cell.focus,
+.cell.rsel.focus,
+.row:hover .cell.rsel.focus {
   background: var(--sel-bg);
   box-shadow: inset 0 0 0 1.5px var(--red);
   border-radius: 2px;
@@ -511,7 +526,7 @@ body.col-resizing * {
   pointer-events: none;
 }
 
-.cell.edited.sel::after {
+.cell.edited.focus::after {
   top: 5px;
   right: 5px;
 }

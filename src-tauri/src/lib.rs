@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use memmap2::Mmap;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{Manager, State};
 
 use csvcore::Index;
@@ -116,6 +116,22 @@ struct FileMeta {
 struct RowWindow {
     start: u64,
     rows: Vec<Vec<String>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DeleteResult {
+    total: u64,
+    inserted_removed: u64,
+    orig_removed: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CellChange {
+    row: u64,
+    col: u32,
+    value: String,
 }
 
 fn build_table(path: &str, delimiter: Option<&str>) -> Result<Table, String> {
@@ -347,23 +363,85 @@ async fn duplicate_row(index: u64, state: State<'_, AppState>) -> Result<u64, St
     Ok(layout.len() as u64)
 }
 
-/// Registra (o revierte) el cambio de una celda de datos en memoria.
-///
-/// Devuelve `true` si la celda queda distinta del archivo original (o no vacía
-/// en una fila nueva).
+/// Elimina un rango contiguo de filas lógicas (originales o insertadas).
+/// Devuelve el total resultante y cuántas eran de cada tipo.
 #[tauri::command]
-async fn set_cell(
-    row: u64,
-    col: u32,
-    value: String,
+async fn delete_rows(
+    start: u64,
+    count: u64,
     state: State<'_, AppState>,
-) -> Result<bool, String> {
+) -> Result<DeleteResult, String> {
     let table = state
         .table
         .lock()
         .unwrap()
         .clone()
         .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut layout_guard = table.layout.lock().unwrap();
+    let mut edits = table.edits.lock().unwrap();
+    let orig = table.rows;
+    let layout = layout_guard.get_or_insert_with(|| (0..orig).collect::<Vec<u64>>());
+    let start = (start as usize).min(layout.len());
+    let end = start.saturating_add(count as usize).min(layout.len());
+    let removed: Vec<u64> = layout.drain(start..end).collect();
+    let mut inserted_removed = 0u64;
+    let mut orig_removed = 0u64;
+    for entry in removed {
+        if entry < orig {
+            orig_removed += 1;
+            edits.retain(|&(r, _), _| r != entry);
+        } else {
+            inserted_removed += 1;
+        }
+    }
+    Ok(DeleteResult {
+        total: layout.len() as u64,
+        inserted_removed,
+        orig_removed,
+    })
+}
+
+/// Si la fila lógica `index` es una fila insertada y todas sus celdas están
+/// vacías, la quita (para descartar una fila nueva abandonada con Escape).
+#[tauri::command]
+async fn discard_empty_inserted_row(row: u64, state: State<'_, AppState>) -> Result<bool, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut layout_guard = table.layout.lock().unwrap();
+    let Some(layout) = layout_guard.as_mut() else {
+        return Ok(false);
+    };
+    let orig = table.rows;
+    let idx = row as usize;
+    if idx >= layout.len() {
+        return Ok(false);
+    }
+    let entry = layout[idx];
+    if entry < orig {
+        return Ok(false);
+    }
+    let inserted = table.inserted.lock().unwrap();
+    let pool_idx = (entry - orig) as usize;
+    let empty = inserted
+        .get(pool_idx)
+        .map(|row| row.iter().all(|v| v.is_empty()))
+        .unwrap_or(false);
+    if !empty {
+        return Ok(false);
+    }
+    drop(inserted);
+    layout.remove(idx);
+    Ok(true)
+}
+
+/// Aplica el cambio de una celda (o lo revierte si coincide con el original).
+/// Devuelve `true` si la celda queda distinta del archivo original (o no vacía
+/// en una fila nueva).
+fn apply_cell_change(table: &Table, row: u64, col: u32, value: String) -> Result<bool, String> {
     if col as usize >= table.cols {
         return Err("Celda fuera de rango.".to_string());
     }
@@ -396,6 +474,45 @@ async fn set_cell(
         edits.insert((idx, col), value);
         Ok(true)
     }
+}
+
+#[tauri::command]
+async fn set_cell(
+    row: u64,
+    col: u32,
+    value: String,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    apply_cell_change(&table, row, col, value)
+}
+
+/// Aplica varios cambios de celda de una vez (pegar o vaciar un rango).
+/// Devuelve, por cada cambio, si la celda queda editada.
+#[tauri::command]
+async fn set_cells(
+    cells: Vec<CellChange>,
+    state: State<'_, AppState>,
+) -> Result<Vec<bool>, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    if cells.len() > 20_000 {
+        return Err("Demasiadas celdas de una vez.".to_string());
+    }
+    let mut out = Vec::with_capacity(cells.len());
+    for ch in cells {
+        out.push(apply_cell_change(&table, ch.row, ch.col, ch.value)?);
+    }
+    Ok(out)
 }
 
 /// Escribe en disco los cambios pendientes y vuelve a indexar el archivo.
@@ -677,7 +794,10 @@ pub fn run() {
             get_transposed,
             insert_row,
             duplicate_row,
+            delete_rows,
+            discard_empty_inserted_row,
             set_cell,
+            set_cells,
             save_file,
             startup_path
         ])

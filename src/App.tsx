@@ -4,8 +4,18 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import TableView from "./TableView";
-import type { Sel } from "./TableView";
-import { IconColumns, IconCopy, IconDrop, IconFile, IconFolder, IconPlus, IconSave, IconTranspose, LogoMark } from "./icons";
+import {
+  IconColumns,
+  IconCopy,
+  IconDrop,
+  IconFile,
+  IconFolder,
+  IconPlus,
+  IconSave,
+  IconTranspose,
+  IconTrash,
+  LogoMark,
+} from "./icons";
 import {
   DELIM_OPTIONS,
   computeWidths,
@@ -17,7 +27,8 @@ import {
   fmtMs,
   gutterWidth,
 } from "./lib/format";
-import type { FileMeta, RowWindow, ViewMode } from "./types";
+import { matrixToTsv, setInternalClipboard, writeClipboardText } from "./lib/clipboard";
+import type { DeleteResult, FileMeta, RowWindow, Selection, ViewMode } from "./types";
 
 /** Tiempo real de indexado de un CSV de 1.000.000 de filas (8 columnas) en este equipo. */
 const BENCH_1M = "59 ms";
@@ -37,6 +48,20 @@ interface ToastState {
 interface ViewDims {
   rows: number;
   cols: number;
+}
+
+interface RowMenuState {
+  kind: "cell" | "row";
+  row: number;
+  col: number;
+  x: number;
+  y: number;
+}
+
+/** Filas insertadas / eliminadas en memoria (aún sin guardar). */
+interface RowOps {
+  inserted: number;
+  deleted: number;
 }
 
 function canTranspose(totalRows: number): boolean {
@@ -79,7 +104,7 @@ export default function App() {
   const [initial, setInitial] = useState<RowWindow>({ start: 0, rows: [] });
   const [widths, setWidths] = useState<number[]>([]);
   const [numericCols, setNumericCols] = useState<boolean[]>([]);
-  const [selection, setSelection] = useState<Sel | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
   const [delimChoice, setDelimChoice] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,12 +114,12 @@ export default function App() {
   /** Celdas con cambios sin guardar, como claves "fila:columna". */
   const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set<string>());
   const [reloadToken, setReloadToken] = useState(0);
-  /** Filas insertadas en memoria (en cualquier posición), aún sin guardar. */
-  const [insertedCount, setInsertedCount] = useState(0);
+  /** Filas insertadas y eliminadas en memoria, aún sin guardar. */
+  const [ops, setOps] = useState<RowOps>({ inserted: 0, deleted: 0 });
   /** Petición para desplazarse hasta una fila (y opcionalmente editarla). */
   const [reveal, setReveal] = useState({ row: -1, nonce: 0, edit: true });
-  /** Menú contextual de una celda/fila. */
-  const [rowMenu, setRowMenu] = useState<{ row: number; col: number; x: number; y: number } | null>(null);
+  /** Menú contextual de una celda o del número de fila. */
+  const [rowMenu, setRowMenu] = useState<RowMenuState | null>(null);
 
   const sampleRef = useRef<RowWindow>({ start: 0, rows: [] });
   const metaRef = useRef<FileMeta | null>(null);
@@ -102,7 +127,9 @@ export default function App() {
   const headerRef = useRef<string[]>([]);
   const colsRef = useRef(0);
   const editedRef = useRef<ReadonlySet<string>>(edited);
-  const insertedRef = useRef(0);
+  const opsRef = useRef<RowOps>({ inserted: 0, deleted: 0 });
+  const selectionRef = useRef<Selection | null>(selection);
+  selectionRef.current = selection;
   const toastTimer = useRef<number | undefined>(undefined);
 
   const updateEdited = useCallback((fn: (prev: ReadonlySet<string>) => ReadonlySet<string>) => {
@@ -137,7 +164,7 @@ export default function App() {
 
   /** Prepara la tabla (normal o transpuesta) para un archivo ya indexado. */
   const applyView = useCallback(async (m: FileMeta, mode: ViewMode) => {
-    const totalRows = m.rows + insertedRef.current;
+    const totalRows = m.rows + opsRef.current.inserted - opsRef.current.deleted;
     const hv = viewHeader(m, mode, totalRows);
     const d = viewDims(m, mode, totalRows);
     const cmd = mode === "transposed" ? "get_transposed" : "get_rows";
@@ -161,7 +188,7 @@ export default function App() {
   }, []);
 
   const confirmDiscard = useCallback(async (): Promise<boolean> => {
-    const n = editedRef.current.size + insertedRef.current;
+    const n = editedRef.current.size + opsRef.current.inserted + opsRef.current.deleted;
     if (n === 0) return true;
     try {
       return await ask(
@@ -173,30 +200,39 @@ export default function App() {
     }
   }, []);
 
-  const onCellEdited = useCallback(
-    (row: number, col: number, isEdited: boolean) => {
-      const key = `${row}:${col}`;
-      if (editedRef.current.has(key) === isEdited) return;
+  const onCellsEdited = useCallback(
+    (changes: { row: number; col: number; edited: boolean }[]) => {
       updateEdited((prev) => {
         const next = new Set(prev);
-        if (isEdited) next.add(key);
-        else next.delete(key);
-        return next;
+        let changed = false;
+        for (const ch of changes) {
+          const key = `${ch.row}:${ch.col}`;
+          if (ch.edited) {
+            if (!next.has(key)) {
+              next.add(key);
+              changed = true;
+            }
+          } else if (next.delete(key)) {
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
       });
     },
     [updateEdited],
   );
 
   const save = useCallback(async () => {
-    if (!metaRef.current || editedRef.current.size + insertedRef.current === 0) return;
+    const pending = editedRef.current.size + opsRef.current.inserted + opsRef.current.deleted;
+    if (!metaRef.current || pending === 0) return;
     setLoading(true);
     try {
       const nm = await invoke<FileMeta>("save_file");
       metaRef.current = nm;
       setMeta(nm);
       updateEdited(() => new Set<string>());
-      insertedRef.current = 0;
-      setInsertedCount(0);
+      opsRef.current = { inserted: 0, deleted: 0 };
+      setOps(opsRef.current);
       setReloadToken((t) => t + 1);
       setError(null);
       pushToast("Cambios guardados");
@@ -236,11 +272,11 @@ export default function App() {
       if (!metaRef.current || viewRef.current !== "normal") return;
       try {
         const total = await invoke<number>("insert_row", { index });
-        insertedRef.current += 1;
-        setInsertedCount(insertedRef.current);
+        opsRef.current = { ...opsRef.current, inserted: opsRef.current.inserted + 1 };
+        setOps(opsRef.current);
         shiftEditedFrom(index);
         setDims((d) => ({ ...d, rows: total }));
-        setSelection({ row: index, col: 0 });
+        setSelection({ anchorRow: index, anchorCol: 0, focusRow: index, focusCol: 0, kind: "cell" });
         setReloadToken((t) => t + 1);
         setReveal((r) => ({ row: index, nonce: r.nonce + 1, edit: true }));
         setRowMenu(null);
@@ -259,11 +295,11 @@ export default function App() {
       const newRow = index + 1;
       try {
         const total = await invoke<number>("duplicate_row", { index });
-        insertedRef.current += 1;
-        setInsertedCount(insertedRef.current);
+        opsRef.current = { ...opsRef.current, inserted: opsRef.current.inserted + 1 };
+        setOps(opsRef.current);
         shiftEditedFrom(newRow);
         setDims((d) => ({ ...d, rows: total }));
-        setSelection({ row: newRow, col: 0 });
+        setSelection({ anchorRow: newRow, anchorCol: 0, focusRow: newRow, focusCol: 0, kind: "cell" });
         setReloadToken((t) => t + 1);
         setReveal((r) => ({ row: newRow, nonce: r.nonce + 1, edit: false }));
         setRowMenu(null);
@@ -275,46 +311,134 @@ export default function App() {
     [pushToast, shiftEditedFrom],
   );
 
-  /** Copia el valor de una celda (menú contextual), sin entrar en modo edición. */
-  const copyValueAt = useCallback(
-    async (row: number, col: number) => {
+  /** Elimina `count` filas lógicas a partir de `start`. */
+  const deleteRows = useCallback(
+    async (start: number, count: number) => {
+      if (!metaRef.current || viewRef.current !== "normal" || count <= 0) return;
       try {
-        const cmd = viewRef.current === "transposed" ? "get_transposed" : "get_rows";
-        const w = await invoke<RowWindow>(cmd, { start: row, count: 1 });
-        const value = w.rows[0]?.[col] ?? "";
-        try {
-          await navigator.clipboard.writeText(value);
-        } catch {
-          const ta = document.createElement("textarea");
-          ta.value = value;
-          ta.style.position = "fixed";
-          ta.style.opacity = "0";
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand("copy");
-          ta.remove();
-          if (!ok) throw new Error("copy");
+        const res = await invoke<DeleteResult>("delete_rows", { start, count });
+        opsRef.current = {
+          inserted: opsRef.current.inserted - res.insertedRemoved,
+          deleted: opsRef.current.deleted + res.origRemoved,
+        };
+        setOps(opsRef.current);
+        const end = start + count;
+        updateEdited((prev) => {
+          let changed = false;
+          const next = new Set<string>();
+          for (const key of prev) {
+            const sep = key.indexOf(":");
+            const r = Number(key.slice(0, sep));
+            if (r >= start && r < end) {
+              changed = true;
+              continue;
+            }
+            if (r >= end) {
+              next.add(`${r - count}${key.slice(sep)}`);
+              changed = true;
+            } else {
+              next.add(key);
+            }
+          }
+          return changed ? next : prev;
+        });
+        setDims((d) => ({ ...d, rows: res.total }));
+        setSelection(null);
+        setReloadToken((t) => t + 1);
+        setRowMenu(null);
+      } catch (err) {
+        const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
+        pushToast(msg, "err");
+      }
+    },
+    [pushToast, updateEdited],
+  );
+
+  /** Si la fila indicada es una fila nueva aún vacía, la descarta (Escape). */
+  const discardEmptyRow = useCallback(
+    async (row: number): Promise<boolean> => {
+      try {
+        const removed = await invoke<boolean>("discard_empty_inserted_row", { row });
+        if (!removed) return false;
+        opsRef.current = { ...opsRef.current, inserted: opsRef.current.inserted - 1 };
+        setOps(opsRef.current);
+        updateEdited((prev) => {
+          let changed = false;
+          const next = new Set<string>();
+          for (const key of prev) {
+            const sep = key.indexOf(":");
+            const r = Number(key.slice(0, sep));
+            if (r === row) {
+              changed = true;
+              continue;
+            }
+            if (r > row) {
+              next.add(`${r - 1}${key.slice(sep)}`);
+              changed = true;
+            } else {
+              next.add(key);
+            }
+          }
+          return changed ? next : prev;
+        });
+        setDims((d) => ({ ...d, rows: Math.max(0, d.rows - 1) }));
+        setReloadToken((t) => t + 1);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [updateEdited],
+  );
+
+  const openCellMenu = useCallback((row: number, col: number, x: number, y: number) => {
+    // Selecciona la celda clicada para que Ctrl+C funcione sin más pasos.
+    setSelection({ anchorRow: row, anchorCol: col, focusRow: row, focusCol: col, kind: "cell" });
+    const p = {
+      x: Math.max(8, Math.min(x, window.innerWidth - 244)),
+      y: Math.max(8, Math.min(y, window.innerHeight - 268)),
+    };
+    setRowMenu({ kind: "cell", row, col, x: p.x, y: p.y });
+  }, []);
+
+  const openRowMenu = useCallback((row: number, x: number, y: number) => {
+    if (viewRef.current !== "normal") return;
+    setSelection({ anchorRow: row, anchorCol: 0, focusRow: row, focusCol: 0, kind: "row" });
+    setRowMenu({
+      kind: "row",
+      row,
+      col: 0,
+      x: Math.max(8, Math.min(x, window.innerWidth - 244)),
+      y: Math.max(8, Math.min(y, window.innerHeight - 268)),
+    });
+  }, []);
+
+  /** Copia al portapapeles (interno + sistema) desde el menú contextual. */
+  const copyFromMenu = useCallback(
+    async (kind: "cell" | "row", row: number, col: number) => {
+      try {
+        if (kind === "row") {
+          const w = await invoke<RowWindow>("get_rows", { start: row, count: 1 });
+          const vals = w.rows[0] ?? [];
+          setInternalClipboard([vals]);
+          await writeClipboardText(matrixToTsv([vals]));
+          pushToast("Fila copiada");
+        } else {
+          const cmd = viewRef.current === "transposed" ? "get_transposed" : "get_rows";
+          const w = await invoke<RowWindow>(cmd, { start: row, count: 1 });
+          const value = w.rows[0]?.[col] ?? "";
+          setInternalClipboard([[value]]);
+          await writeClipboardText(value);
+          if (value.length === 0) pushToast("Celda vacía copiada");
+          else if (value.length > 42) pushToast("Celda copiada");
+          else pushToast(`Copiado: «${value}»`);
         }
-        if (value.length === 0) pushToast("Celda vacía copiada");
-        else if (value.length > 42) pushToast("Celda copiada");
-        else pushToast(`Copiado: «${value}»`);
       } catch {
         pushToast("No se pudo copiar al portapapeles", "err");
       }
     },
     [pushToast],
   );
-
-  const openCellMenu = useCallback((row: number, col: number, x: number, y: number) => {
-    // Selecciona la celda clicada para que Ctrl+C funcione sin más pasos.
-    setSelection({ row, col });
-    setRowMenu({
-      row,
-      col,
-      x: Math.max(8, Math.min(x, window.innerWidth - 232)),
-      y: Math.max(8, Math.min(y, window.innerHeight - 192)),
-    });
-  }, []);
 
   // Cerrar el menú contextual al hacer clic fuera, con Escape o al perder el foco.
   useEffect(() => {
@@ -343,8 +467,8 @@ export default function App() {
         // Mantener la vista transpuesta al cambiar de archivo o separador si tiene sentido.
         const mode: ViewMode =
           viewRef.current === "transposed" && canTranspose(m.rows) ? "transposed" : "normal";
-        insertedRef.current = 0;
-        setInsertedCount(0);
+        opsRef.current = { inserted: 0, deleted: 0 };
+        setOps(opsRef.current);
         await applyView(m, mode);
         metaRef.current = m;
         setMeta(m);
@@ -363,7 +487,9 @@ export default function App() {
 
   const toggleTranspose = useCallback(async () => {
     const m = metaRef.current;
-    if (!m || !canTranspose(m.rows + insertedRef.current)) return;
+    if (!m) return;
+    const totalRows = m.rows + opsRef.current.inserted - opsRef.current.deleted;
+    if (!canTranspose(totalRows)) return;
     const next: ViewMode = viewRef.current === "normal" ? "transposed" : "normal";
     setLoading(true);
     try {
@@ -467,7 +593,7 @@ export default function App() {
     let cancelled = false;
     getCurrentWindow()
       .onCloseRequested(async (event) => {
-        const n = editedRef.current.size + insertedRef.current;
+        const n = editedRef.current.size + opsRef.current.inserted + opsRef.current.deleted;
         if (n === 0) return;
         event.preventDefault();
         try {
@@ -477,6 +603,8 @@ export default function App() {
           );
           if (discard) {
             updateEdited(() => new Set<string>());
+            opsRef.current = { inserted: 0, deleted: 0 };
+            setOps(opsRef.current);
             await getCurrentWindow().destroy();
           }
         } catch {
@@ -536,7 +664,7 @@ export default function App() {
         : `${fmtInt(dims.rows)} filas`
     : "Sin archivo abierto";
 
-  const dirty = edited.size + insertedCount;
+  const dirty = edited.size + ops.inserted + ops.deleted;
   const leftText =
     dirty > 0
       ? `${baseLeft} · ${fmtInt(dirty)} ${dirty === 1 ? "cambio" : "cambios"} sin guardar`
@@ -544,9 +672,10 @@ export default function App() {
 
   const rightText = meta
     ? `${view === "transposed" ? "vista transpuesta · " : ""}${fmtInt(dims.cols)} columnas · ${fmtBytes(meta.bytes)} · índice ${fmtMs(meta.buildMs)} · ${meta.encoding} · separador «${delimSymbol(meta.delimiter)}»`
-    : "v1.1 · Todo local · Sin nube";
+    : "v1.2 · Todo local · Sin nube";
 
-  const transposeOk = meta ? canTranspose(meta.rows + insertedCount) : false;
+  const totalRowsNow = meta ? meta.rows + ops.inserted - ops.deleted : 0;
+  const transposeOk = meta ? canTranspose(totalRowsNow) : false;
 
   return (
     <div className="app" onContextMenu={(e) => e.preventDefault()}>
@@ -566,17 +695,6 @@ export default function App() {
             <IconFile />
             <span>{meta.name}</span>
           </div>
-        )}
-        {meta && view === "normal" && (
-          <button
-            className="btn-ghost"
-            onClick={() => void insertRowAt(dims.rows)}
-            disabled={loading}
-            title="Añadir una fila vacía al final (también puedes hacer clic derecho en una fila)"
-          >
-            <IconPlus />
-            <span className="btn-label">Añadir fila</span>
-          </button>
         )}
         {meta && dirty > 0 && (
           <button
@@ -658,9 +776,12 @@ export default function App() {
             editedRows={editedRows}
             reloadToken={reloadToken}
             reveal={reveal}
-            onCellMenu={openCellMenu}
             onSelect={setSelection}
-            onCellEdited={onCellEdited}
+            onCellsEdited={onCellsEdited}
+            onCellMenu={openCellMenu}
+            onRowMenu={openRowMenu}
+            onDeleteRows={(start, count) => void deleteRows(start, count)}
+            onDiscardEmptyRow={discardEmptyRow}
             onResizeColumn={onResizeColumn}
             onAutofit={(c) => autofit(c)}
             onVisibleRange={onVisibleRange}
@@ -706,11 +827,11 @@ export default function App() {
             onClick={() => {
               const m = rowMenu;
               setRowMenu(null);
-              void copyValueAt(m.row, m.col);
+              void copyFromMenu(m.kind, m.row, m.col);
             }}
           >
             <IconCopy />
-            <span>Copiar valor</span>
+            <span>{rowMenu.kind === "row" ? "Copiar fila" : "Copiar valor"}</span>
             <span className="ctx-key">Ctrl C</span>
           </button>
           {view === "normal" && (
@@ -739,6 +860,16 @@ export default function App() {
               >
                 <IconCopy />
                 <span>Duplicar fila</span>
+              </button>
+              <div className="ctx-sep" role="separator" />
+              <button
+                role="menuitem"
+                className="ctx-item"
+                onClick={() => void deleteRows(rowMenu.row, 1)}
+              >
+                <IconTrash />
+                <span>Eliminar fila</span>
+                <span className="ctx-key">Supr</span>
               </button>
             </>
           )}

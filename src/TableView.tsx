@@ -5,8 +5,15 @@ import type {
   RefObject,
 } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { RowWindow, ViewMode } from "./types";
+import type { CellChange, RowWindow, Selection, ViewMode } from "./types";
 import { fmtInt } from "./lib/format";
+import {
+  getInternalClipboard,
+  matrixToTsv,
+  parseTsv,
+  setInternalClipboard,
+  writeClipboardText,
+} from "./lib/clipboard";
 
 export const ROW_H = 30;
 export const HEADER_H = 36;
@@ -23,11 +30,6 @@ const FETCH_BUFFER = 48;
 const MAX_RENDER_ROWS = 400;
 const MIN_COL_W = 56;
 const MAX_COL_W = 720;
-
-export interface Sel {
-  row: number;
-  col: number;
-}
 
 interface EditState {
   row: number;
@@ -46,7 +48,7 @@ interface Props {
   numericCols: boolean[];
   gutterW: number;
   initialWindow: RowWindow;
-  selection: Sel | null;
+  selection: Selection | null;
   /** Permite editar celdas (solo vista normal). */
   canEdit: boolean;
   /** Filas con cambios pendientes: fila → columnas editadas. */
@@ -55,10 +57,16 @@ interface Props {
   reloadToken: number;
   /** Al cambiar `nonce`, desplaza hasta `row` y (si `edit`) edita su primera celda. */
   reveal: { row: number; nonce: number; edit: boolean };
+  onSelect: (s: Selection | null) => void;
+  onCellsEdited: (changes: { row: number; col: number; edited: boolean }[]) => void;
   /** Clic derecho sobre una celda: (fila, columna, x, y) en coordenadas de pantalla. */
   onCellMenu: (row: number, col: number, x: number, y: number) => void;
-  onSelect: (s: Sel | null) => void;
-  onCellEdited: (row: number, col: number, edited: boolean) => void;
+  /** Clic derecho sobre el número de fila. */
+  onRowMenu: (row: number, x: number, y: number) => void;
+  /** Elimina filas (tecla Supr con filas seleccionadas). */
+  onDeleteRows: (start: number, count: number) => void;
+  /** Descarta una fila insertada vacía (Escape); devuelve si la quitó. */
+  onDiscardEmptyRow: (row: number) => Promise<boolean>;
   onResizeColumn: (col: number, w: number) => void;
   onAutofit: (col: number) => void;
   onVisibleRange: (first: number, last: number) => void;
@@ -69,22 +77,25 @@ function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
-async function writeClipboard(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return;
-  } catch {
-    // Respaldo para webviews sin permiso de portapapeles.
+/** Rectángulo inclusivo de filas/columnas que abarca una selección. */
+function rectOf(sel: Selection, rows: number, cols: number) {
+  const maxR = Math.max(0, rows - 1);
+  const maxC = Math.max(0, cols - 1);
+  if (sel.kind === "row") {
+    const a = clamp(sel.anchorRow, 0, maxR);
+    const b = clamp(sel.focusRow, 0, maxR);
+    return { r0: Math.min(a, b), r1: Math.max(a, b), c0: 0, c1: maxC };
   }
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.position = "fixed";
-  ta.style.opacity = "0";
-  document.body.appendChild(ta);
-  ta.select();
-  const ok = document.execCommand("copy");
-  ta.remove();
-  if (!ok) throw new Error("copy failed");
+  const ar = clamp(sel.anchorRow, 0, maxR);
+  const fr = clamp(sel.focusRow, 0, maxR);
+  const ac = clamp(sel.anchorCol, 0, maxC);
+  const fc = clamp(sel.focusCol, 0, maxC);
+  return {
+    r0: Math.min(ar, fr),
+    r1: Math.max(ar, fr),
+    c0: Math.min(ac, fc),
+    c1: Math.max(ac, fc),
+  };
 }
 
 interface RowViewProps {
@@ -96,17 +107,26 @@ interface RowViewProps {
   gutterLabel: string;
   widths: number[];
   numericCols: boolean[];
-  /** Columna seleccionada en esta fila, o -1 si la fila no está seleccionada. */
-  selectedCol: number;
   /** Columnas con cambios sin guardar en esta fila. */
   editedCols: ReadonlySet<number> | null;
   /** Columna en edición en esta fila, o -1. */
   editingCol: number;
   editValue: string;
   editInputRef: RefObject<HTMLInputElement | null>;
-  onCellDown: (row: number, col: number) => void;
+  /** Rango de columnas resaltado en esta fila (selFrom > selTo = ninguno). */
+  selFrom: number;
+  selTo: number;
+  /** Columna con el foco (anillo rojo), o -1. */
+  focusCol: number;
+  /** Fila seleccionada completa (desde el número de fila). */
+  rowSelected: boolean;
+  onCellDown: (row: number, col: number, shift: boolean) => void;
+  onCellEnter: (row: number, col: number) => void;
   onCellDoubleClick: (row: number, col: number) => void;
   onCellMenu: (row: number, col: number, x: number, y: number) => void;
+  onRowDown: (row: number, shift: boolean) => void;
+  onRowEnter: (row: number) => void;
+  onRowMenu: (row: number, x: number, y: number) => void;
   onEditChange: (value: string) => void;
   onEditKeyDown: (e: ReactKeyboardEvent<HTMLInputElement>) => void;
   onEditBlur: () => void;
@@ -126,54 +146,74 @@ const RowView = memo(function RowView({
   gutterLabel,
   widths,
   numericCols,
-  selectedCol,
   editedCols,
   editingCol,
   editValue,
   editInputRef,
+  selFrom,
+  selTo,
+  focusCol,
+  rowSelected,
   onCellDown,
+  onCellEnter,
   onCellDoubleClick,
   onCellMenu,
+  onRowDown,
+  onRowEnter,
+  onRowMenu,
   onEditChange,
   onEditKeyDown,
   onEditBlur,
 }: RowViewProps) {
-  const rowSelected = selectedCol >= 0;
   return (
     <div
       role="row"
       className={`row${r % 2 === 1 ? " alt" : ""}${rowSelected ? " selrow" : ""}`}
       style={{ top, width, height: ROW_H }}
     >
-      <div className="gutter" style={{ width: gutterW }}>
+      <div
+        className="gutter"
+        style={{ width: gutterW }}
+        onMouseDown={(e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          onRowDown(r, e.shiftKey);
+        }}
+        onMouseEnter={() => onRowEnter(r)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onRowMenu(r, e.clientX, e.clientY);
+        }}
+      >
         {gutterLabel}
       </div>
       {widths.map((w, c) => {
-        const selected = selectedCol === c;
         const editing = editingCol === c;
         const edited = editedCols?.has(c) ?? false;
+        const inRange = c >= selFrom && c <= selTo;
+        const focused = focusCol === c;
         const value = cells[c] ?? "";
         return (
           <div
             key={c}
             role="gridcell"
-            aria-selected={selected}
-            className={`cell${numericCols[c] ? " num" : ""}${selected ? " sel" : ""}${edited ? " edited" : ""}${editing ? " editing" : ""}`}
+            aria-selected={focused || inRange}
+            className={`cell${numericCols[c] ? " num" : ""}${inRange ? " rsel" : ""}${focused ? " focus" : ""}${edited ? " edited" : ""}${editing ? " editing" : ""}`}
             style={{ width: w }}
             title={value.length > 0 && !editing ? value : undefined}
             onMouseDown={(e) => {
               if (editing) return;
               if (e.button === 2) {
-                // Clic derecho: seleccionar y abrir el menú contextual de la fila.
                 e.preventDefault();
-                onCellDown(r, c);
                 onCellMenu(r, c, e.clientX, e.clientY);
                 return;
               }
               if (e.button !== 0) return;
               e.preventDefault();
-              onCellDown(r, c);
+              onCellDown(r, c, e.shiftKey);
             }}
+            onMouseEnter={() => onCellEnter(r, c)}
             onDoubleClick={() => {
               if (!editing) onCellDoubleClick(r, c);
             }}
@@ -205,6 +245,14 @@ const RowView = memo(function RowView({
   );
 });
 
+async function readSystemClipboardText(): Promise<string> {
+  try {
+    return await navigator.clipboard.readText();
+  } catch {
+    return "";
+  }
+}
+
 export default function TableView({
   name,
   view,
@@ -220,9 +268,12 @@ export default function TableView({
   editedRows,
   reloadToken,
   reveal,
-  onCellMenu,
   onSelect,
-  onCellEdited,
+  onCellsEdited,
+  onCellMenu,
+  onRowMenu,
+  onDeleteRows,
+  onDiscardEmptyRow,
   onResizeColumn,
   onAutofit,
   onVisibleRange,
@@ -238,11 +289,23 @@ export default function TableView({
   const reqRef = useRef(0);
   const rafRef = useRef(0);
 
+  // Espejos para callbacks estables (las filas memorizadas no se re-renderizan).
+  const selectionRef = useRef<Selection | null>(selection);
+  selectionRef.current = selection;
+
   // ---- Edición de celdas ----
   const [editing, setEditing] = useState<EditState | null>(null);
   const editingRef = useRef<EditState | null>(null);
   const editInputRef = useRef<HTMLInputElement>(null);
   const editingKey = editing ? `${editing.row}:${editing.col}` : "";
+
+  // ---- Arrastre para seleccionar rangos ----
+  const dragRef = useRef({
+    active: false,
+    kind: "cell" as "cell" | "row",
+    anchorRow: 0,
+    anchorCol: 0,
+  });
 
   useEffect(() => {
     if (!editingKey) return;
@@ -339,6 +402,19 @@ export default function TableView({
     [],
   );
 
+  // Soltar el ratón termina cualquier arrastre de selección.
+  useEffect(() => {
+    const stop = () => {
+      dragRef.current.active = false;
+    };
+    window.addEventListener("mouseup", stop);
+    window.addEventListener("blur", stop);
+    return () => {
+      window.removeEventListener("mouseup", stop);
+      window.removeEventListener("blur", stop);
+    };
+  }, []);
+
   // ---- Scroll ----
   const onScroll = useCallback(() => {
     if (rafRef.current) return;
@@ -349,7 +425,7 @@ export default function TableView({
     });
   }, []);
 
-  // ---- Navegación con teclado ----
+  // ---- Navegación ----
   const scrollCellIntoView = useCallback(
     (r: number, c: number) => {
       const el = scrollRef.current;
@@ -391,37 +467,57 @@ export default function TableView({
   );
 
   const moveSel = useCallback(
-    (r: number, c: number) => {
+    (r: number, c: number, kind: "cell" | "row" = "cell") => {
       const nr = clamp(r, 0, Math.max(0, rows - 1));
       const nc = clamp(c, 0, Math.max(0, cols - 1));
-      onSelect({ row: nr, col: nc });
-      scrollCellIntoView(nr, nc);
+      if (kind === "row") {
+        onSelect({ anchorRow: nr, anchorCol: 0, focusRow: nr, focusCol: 0, kind: "row" });
+        scrollCellIntoView(nr, 0);
+      } else {
+        onSelect({ anchorRow: nr, anchorCol: nc, focusRow: nr, focusCol: nc, kind: "cell" });
+        scrollCellIntoView(nr, nc);
+      }
     },
     [rows, cols, onSelect, scrollCellIntoView],
+  );
+
+  // ---- Edición en línea ----
+  const applyLocalCells = useCallback(
+    (changes: { row: number; col: number; value: string }[]) => {
+      const cur = dataRef.current;
+      let changed = false;
+      const nextRows = cur.rows.slice();
+      for (const ch of changes) {
+        const ri = ch.row - cur.start;
+        if (ri < 0 || ri >= cur.rows.length) continue;
+        const row = nextRows[ri] ? nextRows[ri].slice() : [];
+        while (row.length <= ch.col) row.push("");
+        if (row[ch.col] !== ch.value) {
+          row[ch.col] = ch.value;
+          nextRows[ri] = row;
+          changed = true;
+        }
+      }
+      if (changed) {
+        const next: RowWindow = { start: cur.start, rows: nextRows };
+        dataRef.current = next;
+        setData(next);
+      }
+    },
+    [],
   );
 
   const commitEdit = useCallback(
     async (row: number, col: number, value: string) => {
       try {
         const isEdited = await invoke<boolean>("set_cell", { row, col, value });
-        // Reflejar el valor en la ventana cargada (el backend ya lo tiene).
-        const cur = dataRef.current;
-        const ri = row - cur.start;
-        if (ri >= 0 && ri < cur.rows.length && cur.rows[ri][col] !== value) {
-          const nextRows = cur.rows.slice();
-          const nextRow = nextRows[ri].slice();
-          nextRow[col] = value;
-          nextRows[ri] = nextRow;
-          const next: RowWindow = { start: cur.start, rows: nextRows };
-          dataRef.current = next;
-          setData(next);
-        }
-        onCellEdited(row, col, isEdited);
+        applyLocalCells([{ row, col, value }]);
+        onCellsEdited([{ row, col, edited: isEdited }]);
       } catch (err) {
         onToast(typeof err === "string" ? err : "No se pudo guardar el cambio", "err");
       }
     },
-    [onCellEdited, onToast],
+    [applyLocalCells, onCellsEdited, onToast],
   );
 
   const beginEdit = useCallback(
@@ -440,16 +536,23 @@ export default function TableView({
   );
 
   const finishEdit = useCallback(
-    (commit: boolean, move?: { row: number; col: number }) => {
+    (commit: boolean, move?: { row: number; col: number }, discardIfEmpty = false) => {
       const e = editingRef.current;
       if (!e) return;
       editingRef.current = null;
       setEditing(null);
       scrollRef.current?.focus({ preventScroll: true });
-      if (commit) void commitEdit(e.row, e.col, e.value);
+      if (commit) {
+        void commitEdit(e.row, e.col, e.value);
+      } else if (discardIfEmpty) {
+        // Escape al editar: si es una fila nueva aún vacía, se elimina.
+        void onDiscardEmptyRow(e.row).then((removed) => {
+          if (removed) onSelect(null);
+        });
+      }
       if (move) moveSel(move.row, move.col);
     },
-    [commitEdit, moveSel],
+    [commitEdit, moveSel, onDiscardEmptyRow, onSelect],
   );
 
   const onEditChange = useCallback((value: string) => {
@@ -468,7 +571,7 @@ export default function TableView({
         finishEdit(true);
       } else if (e.key === "Escape") {
         e.preventDefault();
-        finishEdit(false);
+        finishEdit(false, undefined, canEdit);
       } else if (e.key === "Tab") {
         e.preventDefault();
         const cur = editingRef.current;
@@ -476,101 +579,245 @@ export default function TableView({
         finishEdit(true, { row: cur.row, col: cur.col + (e.shiftKey ? -1 : 1) });
       }
     },
-    [finishEdit],
+    [finishEdit, canEdit],
   );
 
   const onEditBlur = useCallback(() => {
     finishEdit(true);
   }, [finishEdit]);
 
-  const onCellDoubleClick = useCallback(
+  // ---- Selección con ratón ----
+  const cellDown = useCallback(
+    (r: number, c: number, shift: boolean) => {
+      if (editingRef.current) finishEdit(true);
+      const cur = selectionRef.current;
+      let next: Selection;
+      if (shift && cur) {
+        next = {
+          anchorRow: cur.anchorRow,
+          anchorCol: cur.kind === "row" ? 0 : cur.anchorCol,
+          focusRow: r,
+          focusCol: c,
+          kind: "cell",
+        };
+      } else {
+        next = { anchorRow: r, anchorCol: c, focusRow: r, focusCol: c, kind: "cell" };
+      }
+      dragRef.current = {
+        active: true,
+        kind: "cell",
+        anchorRow: next.anchorRow,
+        anchorCol: next.anchorCol,
+      };
+      onSelect(next);
+      scrollRef.current?.focus({ preventScroll: true });
+    },
+    [finishEdit, onSelect],
+  );
+
+  const cellEnter = useCallback(
+    (r: number, c: number) => {
+      const drag = dragRef.current;
+      if (!drag.active || drag.kind !== "cell") return;
+      const cur = selectionRef.current;
+      if (cur && cur.kind === "cell" && cur.focusRow === r && cur.focusCol === c) return;
+      onSelect({
+        anchorRow: drag.anchorRow,
+        anchorCol: drag.anchorCol,
+        focusRow: r,
+        focusCol: c,
+        kind: "cell",
+      });
+    },
+    [onSelect],
+  );
+
+  const rowDown = useCallback(
+    (r: number, shift: boolean) => {
+      if (editingRef.current) finishEdit(true);
+      const cur = selectionRef.current;
+      const anchor = shift && cur ? cur.anchorRow : r;
+      dragRef.current = { active: true, kind: "row", anchorRow: anchor, anchorCol: 0 };
+      onSelect({ anchorRow: anchor, anchorCol: 0, focusRow: r, focusCol: 0, kind: "row" });
+      scrollRef.current?.focus({ preventScroll: true });
+    },
+    [finishEdit, onSelect],
+  );
+
+  const rowEnter = useCallback(
+    (r: number) => {
+      const drag = dragRef.current;
+      if (!drag.active || drag.kind !== "row") return;
+      const cur = selectionRef.current;
+      if (cur && cur.kind === "row" && cur.focusRow === r) return;
+      onSelect({ anchorRow: drag.anchorRow, anchorCol: 0, focusRow: r, focusCol: 0, kind: "row" });
+    },
+    [onSelect],
+  );
+
+  const cellDoubleClick = useCallback(
     (r: number, c: number) => {
       beginEdit(r, c);
     },
     [beginEdit],
   );
 
-  // Tras insertar/duplicar una fila: desplazarse hasta ella y (si toca)
-  // editarla cuando lleguen sus datos.
-  const pendingRevealRef = useRef<{ row: number; edit: boolean } | null>(null);
-  useEffect(() => {
-    if (reveal.nonce === 0) return;
-    pendingRevealRef.current = { row: reveal.row, edit: reveal.edit };
-    scrollCellIntoView(reveal.row, 0);
-  }, [reveal, scrollCellIntoView]);
-
-  useEffect(() => {
-    const pr = pendingRevealRef.current;
-    if (pr === null) return;
-    // Ojo: `data` puede ser todavía la ventana anterior; la vigente está en dataRef.
-    const cur = dataRef.current;
-    if (pr.row < cur.start || pr.row >= cur.start + cur.rows.length) return;
-    if (pr.edit) {
-      if (beginEdit(pr.row, 0)) pendingRevealRef.current = null;
-    } else {
-      pendingRevealRef.current = null;
-      scrollRef.current?.focus({ preventScroll: true });
-    }
-  }, [data, beginEdit]);
-
-  const onCellDown = useCallback(
-    (r: number, c: number) => {
-      onSelect({ row: r, col: c });
-      scrollRef.current?.focus({ preventScroll: true });
+  const handleCellMenu = useCallback(
+    (r: number, c: number, x: number, y: number) => {
+      onCellMenu(r, c, x, y);
     },
-    [onSelect],
+    [onCellMenu],
   );
 
-  const copyCell = useCallback(
-    async (row: number, col: number) => {
-      try {
-        const cur = dataRef.current;
-        let value: string | undefined;
-        if (row >= cur.start && row < cur.start + cur.rows.length) {
-          value = cur.rows[row - cur.start]?.[col] ?? "";
-        } else {
-          const w = await invoke<RowWindow>(fetchCmd, { start: row, count: 1 });
-          value = w.rows[0]?.[col] ?? "";
-        }
-        await writeClipboard(value);
-        if (value.length === 0) onToast("Celda vacía copiada");
-        else if (value.length > 42) onToast("Celda copiada");
-        else onToast(`Copiado: «${value}»`);
-      } catch {
-        onToast("No se pudo copiar al portapapeles", "err");
+  const handleRowMenu = useCallback(
+    (r: number, x: number, y: number) => {
+      onRowMenu(r, x, y);
+    },
+    [onRowMenu],
+  );
+
+  // ---- Copiar / pegar / borrar ----
+  const fetchRowRange = useCallback(
+    async (start: number, count: number): Promise<string[][]> => {
+      const out: string[][] = [];
+      let s = start;
+      let left = count;
+      while (left > 0) {
+        const n = Math.min(500, left);
+        const w = await invoke<RowWindow>(fetchCmd, { start: s, count: n });
+        for (const row of w.rows) out.push(row);
+        s += n;
+        left -= n;
       }
+      return out;
     },
-    [onToast, fetchCmd],
+    [fetchCmd],
   );
 
+  const copySelection = useCallback(async () => {
+    const sel = selectionRef.current;
+    if (!sel || rows === 0 || cols === 0) return;
+    const { r0, r1, c0, c1 } = rectOf(sel, rows, cols);
+    try {
+      const fetched = await fetchRowRange(r0, r1 - r0 + 1);
+      const width = c1 - c0 + 1;
+      const matrix: string[][] = [];
+      for (let i = 0; i <= r1 - r0; i++) {
+        const src = fetched[i] ?? [];
+        const row: string[] = [];
+        for (let j = 0; j < width; j++) row.push(src[c0 + j] ?? "");
+        matrix.push(row);
+      }
+      setInternalClipboard(matrix);
+      await writeClipboardText(matrixToTsv(matrix));
+      if (matrix.length === 1 && width === 1) {
+        const v = matrix[0][0];
+        if (v.length === 0) onToast("Celda vacía copiada");
+        else if (v.length > 42) onToast("Celda copiada");
+        else onToast(`Copiado: «${v}»`);
+      } else if (sel.kind === "row" && matrix.length === 1) {
+        onToast("Fila copiada");
+      } else if (sel.kind === "row") {
+        onToast(`Copiadas ${matrix.length} filas`);
+      } else {
+        onToast(`Copiado: ${matrix.length}×${width} celdas`);
+      }
+    } catch {
+      onToast("No se pudo copiar al portapapeles", "err");
+    }
+  }, [rows, cols, fetchRowRange, onToast]);
+
+  const pasteAtSelection = useCallback(async () => {
+    if (!canEdit) return;
+    const sel = selectionRef.current;
+    if (!sel || rows === 0 || cols === 0) return;
+    let matrix = getInternalClipboard();
+    if (!matrix) {
+      const txt = await readSystemClipboardText();
+      if (txt) matrix = parseTsv(txt);
+    }
+    if (!matrix || matrix.length === 0) {
+      onToast("No hay nada que pegar");
+      return;
+    }
+    const startRow = clamp(sel.focusRow, 0, rows - 1);
+    const startCol = sel.kind === "row" ? 0 : clamp(sel.focusCol, 0, cols - 1);
+    let width = 0;
+    for (const r of matrix) width = Math.max(width, r.length);
+    const h = Math.min(matrix.length, rows - startRow);
+    const w = Math.min(width, cols - startCol);
+    if (h <= 0 || w <= 0) return;
+    if (h * w > 20000) {
+      onToast("Rango demasiado grande para pegar", "err");
+      return;
+    }
+    const changes: CellChange[] = [];
+    for (let i = 0; i < h; i++) {
+      for (let j = 0; j < w; j++) {
+        changes.push({ row: startRow + i, col: startCol + j, value: matrix[i]?.[j] ?? "" });
+      }
+    }
+    try {
+      const flags = await invoke<boolean[]>("set_cells", { cells: changes });
+      applyLocalCells(changes);
+      onCellsEdited(
+        changes.map((ch, i) => ({ row: ch.row, col: ch.col, edited: flags[i] ?? false })),
+      );
+      onSelect({
+        anchorRow: startRow,
+        anchorCol: startCol,
+        focusRow: startRow + h - 1,
+        focusCol: startCol + w - 1,
+        kind: "cell",
+      });
+      onToast(h === 1 && w === 1 ? "Valor pegado" : `Pegado: ${h}×${w} celdas`);
+    } catch (err) {
+      onToast(typeof err === "string" ? err : "No se pudo pegar", "err");
+    }
+  }, [canEdit, rows, cols, applyLocalCells, onCellsEdited, onSelect, onToast]);
+
+  const clearSelectionCells = useCallback(async () => {
+    if (!canEdit) return;
+    const sel = selectionRef.current;
+    if (!sel || rows === 0 || cols === 0) return;
+    const { r0, r1, c0, c1 } = rectOf(sel, rows, cols);
+    const count = (r1 - r0 + 1) * (c1 - c0 + 1);
+    if (count > 20000) {
+      onToast("Selección demasiado grande para vaciar", "err");
+      return;
+    }
+    const changes: CellChange[] = [];
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) changes.push({ row: r, col: c, value: "" });
+    }
+    try {
+      const flags = await invoke<boolean[]>("set_cells", { cells: changes });
+      applyLocalCells(changes);
+      onCellsEdited(
+        changes.map((ch, i) => ({ row: ch.row, col: ch.col, edited: flags[i] ?? false })),
+      );
+      onToast(count === 1 ? "Celda vaciada" : `${count} celdas vaciadas`);
+    } catch (err) {
+      onToast(typeof err === "string" ? err : "No se pudo borrar el contenido", "err");
+    }
+  }, [canEdit, rows, cols, applyLocalCells, onCellsEdited, onToast]);
+
+  // ---- Teclado ----
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).tagName === "INPUT") return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key;
-    if (mod && key.toLowerCase() === "c") {
+    if (mod && !e.altKey && key.toLowerCase() === "c") {
       if (selection) {
         e.preventDefault();
-        void copyCell(selection.row, selection.col);
+        void copySelection();
       }
       return;
     }
-    // Tecla Menú o Shift+F10: menú contextual de la celda seleccionada.
-    if (selection && (key === "ContextMenu" || (e.shiftKey && key === "F10"))) {
-      e.preventDefault();
-      const el = scrollRef.current;
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        let left = gutterW;
-        for (let i = 0; i < selection.col; i++) left += widths[i] ?? 0;
-        const rowTop = scaled
-          ? (selection.row - firstVis) * ROW_H
-          : selection.row * ROW_H - scrollTop;
-        onCellMenu(
-          selection.row,
-          selection.col,
-          rect.left + left - el.scrollLeft + 24,
-          rect.top + HEADER_H + rowTop + ROW_H,
-        );
+    if (mod && !e.altKey && key.toLowerCase() === "v") {
+      if (canEdit && selection) {
+        e.preventDefault();
+        void pasteAtSelection();
       }
       return;
     }
@@ -584,51 +831,125 @@ export default function TableView({
       }
       return;
     }
-    if (canEdit && (key === "Enter" || key === "F2")) {
+    const sel = selection;
+    // Tecla Menú o Shift+F10: menú contextual de la selección.
+    if (key === "ContextMenu" || (e.shiftKey && key === "F10")) {
       e.preventDefault();
-      beginEdit(selection.row, selection.col);
+      const el = scrollRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        const row = sel.focusRow;
+        const rowTop = scaled ? (row - firstVis) * ROW_H : row * ROW_H - scrollTop;
+        if (sel.kind === "row" && view === "normal") {
+          onRowMenu(row, rect.left + 30, rect.top + HEADER_H + rowTop + ROW_H);
+        } else {
+          const menuCol = sel.kind === "row" ? 0 : sel.focusCol;
+          let left = gutterW;
+          for (let i = 0; i < menuCol; i++) left += widths[i] ?? 0;
+          onCellMenu(
+            row,
+            menuCol,
+            rect.left + left - el.scrollLeft + 24,
+            rect.top + HEADER_H + rowTop + ROW_H,
+          );
+        }
+      }
       return;
     }
+    if (key === "Delete" || key === "Backspace") {
+      e.preventDefault();
+      if (!canEdit) return;
+      if (sel.kind === "row") {
+        const r0 = Math.min(sel.anchorRow, sel.focusRow);
+        const r1 = Math.max(sel.anchorRow, sel.focusRow);
+        onDeleteRows(clamp(r0, 0, rows - 1), Math.min(rows, r1 + 1) - clamp(r0, 0, rows - 1));
+      } else {
+        void clearSelectionCells();
+      }
+      return;
+    }
+    if (key === "Escape") {
+      e.preventDefault();
+      if (canEdit) void onDiscardEmptyRow(sel.focusRow);
+      onSelect(null);
+      return;
+    }
+    if (canEdit && (key === "Enter" || key === "F2")) {
+      e.preventDefault();
+      const r = clamp(sel.focusRow, 0, rows - 1);
+      const c = sel.kind === "row" ? 0 : clamp(sel.focusCol, 0, cols - 1);
+      if (sel.kind === "row") {
+        onSelect({ anchorRow: r, anchorCol: c, focusRow: r, focusCol: c, kind: "cell" });
+      }
+      beginEdit(r, c);
+      return;
+    }
+
+    const extend = e.shiftKey;
+    const ctrl = mod;
     const page = Math.max(1, Math.floor(viewH / ROW_H) - 1);
-    let next: Sel;
+    const activeRow = clamp(sel.focusRow, 0, rows - 1);
+    const activeCol = clamp(sel.focusCol, 0, cols - 1);
+    let nr = activeRow;
+    let nc = activeCol;
     switch (key) {
       case "ArrowDown":
-        next = { row: selection.row + 1, col: selection.col };
+        nr = ctrl ? rows - 1 : activeRow + 1;
         break;
       case "ArrowUp":
-        next = { row: selection.row - 1, col: selection.col };
-        break;
-      case "ArrowRight":
-        next = { row: selection.row, col: selection.col + 1 };
+        nr = ctrl ? 0 : activeRow - 1;
         break;
       case "ArrowLeft":
-        next = { row: selection.row, col: selection.col - 1 };
+        if (sel.kind === "row") return;
+        nc = ctrl ? 0 : activeCol - 1;
+        break;
+      case "ArrowRight":
+        if (sel.kind === "row") return;
+        nc = ctrl ? cols - 1 : activeCol + 1;
         break;
       case "PageDown":
-        next = { row: selection.row + page, col: selection.col };
+        nr = activeRow + page;
         break;
       case "PageUp":
-        next = { row: selection.row - page, col: selection.col };
+        nr = activeRow - page;
         break;
       case "Home":
-        next = mod ? { row: 0, col: 0 } : { row: selection.row, col: 0 };
+        if (ctrl) {
+          nr = 0;
+          nc = 0;
+        } else if (sel.kind !== "row") {
+          nc = 0;
+        }
         break;
       case "End":
-        next = mod ? { row: rows - 1, col: cols - 1 } : { row: selection.row, col: cols - 1 };
+        if (ctrl) {
+          nr = rows - 1;
+          nc = cols - 1;
+        } else if (sel.kind !== "row") {
+          nc = cols - 1;
+        }
         break;
-      case "Enter":
-        // Solo se llega aquí cuando la edición no está disponible.
-        next = { row: selection.row + 1, col: selection.col };
-        break;
-      case "Escape":
-        e.preventDefault();
-        onSelect(null);
-        return;
       default:
         return;
     }
     e.preventDefault();
-    moveSel(next.row, next.col);
+    nr = clamp(nr, 0, rows - 1);
+    nc = clamp(nc, 0, cols - 1);
+    if (sel.kind === "row") {
+      const anchor = extend ? sel.anchorRow : nr;
+      onSelect({ anchorRow: anchor, anchorCol: 0, focusRow: nr, focusCol: 0, kind: "row" });
+      scrollCellIntoView(nr, 0);
+    } else if (extend) {
+      if (ctrl && (key === "Home" || key === "End")) {
+        onSelect({ anchorRow: activeRow, anchorCol: activeCol, focusRow: nr, focusCol: nc, kind: "cell" });
+      } else {
+        onSelect({ anchorRow: sel.anchorRow, anchorCol: sel.anchorCol, focusRow: nr, focusCol: nc, kind: "cell" });
+      }
+      scrollCellIntoView(nr, nc);
+    } else {
+      onSelect({ anchorRow: nr, anchorCol: nc, focusRow: nr, focusCol: nc, kind: "cell" });
+      scrollCellIntoView(nr, nc);
+    }
   };
 
   // ---- Redimensionar columnas ----
@@ -650,6 +971,30 @@ export default function TableView({
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   };
+
+  // ---- Revelar fila nueva (insertar/duplicar) ----
+  const pendingRevealRef = useRef<{ row: number; edit: boolean } | null>(null);
+  const lastRevealNonceRef = useRef(0);
+  useEffect(() => {
+    if (reveal.nonce === 0 || reveal.nonce === lastRevealNonceRef.current) return;
+    lastRevealNonceRef.current = reveal.nonce;
+    pendingRevealRef.current = { row: reveal.row, edit: reveal.edit };
+    scrollCellIntoView(reveal.row, 0);
+  }, [reveal, scrollCellIntoView]);
+
+  useEffect(() => {
+    const pr = pendingRevealRef.current;
+    if (pr === null) return;
+    // Ojo: `data` puede ser todavía la ventana anterior; la vigente está en dataRef.
+    const cur = dataRef.current;
+    if (pr.row < cur.start || pr.row >= cur.start + cur.rows.length) return;
+    if (pr.edit) {
+      if (beginEdit(pr.row, 0)) pendingRevealRef.current = null;
+    } else {
+      pendingRevealRef.current = null;
+      scrollRef.current?.focus({ preventScroll: true });
+    }
+  }, [data, beginEdit]);
 
   // ---- Filas visibles ----
   const rendered: { r: number; cells: string[]; top: number }[] = [];
@@ -674,6 +1019,7 @@ export default function TableView({
       tabIndex={0}
       role="grid"
       aria-label={`Contenido de ${name}`}
+      aria-multiselectable="true"
       aria-rowcount={rows + 1}
       aria-colcount={cols + 1}
       onScroll={onScroll}
@@ -709,6 +1055,29 @@ export default function TableView({
         <div className="rows" style={{ height: totalHeight }}>
           {rendered.map(({ r, cells, top }) => {
             const isEditingRow = editing !== null && editing.row === r;
+            let selFrom = 1;
+            let selTo = 0;
+            let focusColHere = -1;
+            let rowSelected = false;
+            if (selection && rows > 0) {
+              if (selection.kind === "row") {
+                const a = Math.min(selection.anchorRow, selection.focusRow);
+                const b = Math.max(selection.anchorRow, selection.focusRow);
+                if (r >= a && r <= b) {
+                  selFrom = 0;
+                  selTo = cols - 1;
+                  rowSelected = true;
+                }
+              } else {
+                const r0 = Math.min(selection.anchorRow, selection.focusRow);
+                const r1 = Math.max(selection.anchorRow, selection.focusRow);
+                if (r >= r0 && r <= r1) {
+                  selFrom = clamp(Math.min(selection.anchorCol, selection.focusCol), 0, cols - 1);
+                  selTo = clamp(Math.max(selection.anchorCol, selection.focusCol), 0, cols - 1);
+                  if (r === selection.focusRow) focusColHere = clamp(selection.focusCol, 0, cols - 1);
+                }
+              }
+            }
             return (
               <RowView
                 key={r}
@@ -720,14 +1089,21 @@ export default function TableView({
                 gutterLabel={fmtInt(r + 1)}
                 widths={widths}
                 numericCols={numericCols}
-                selectedCol={selection && selection.row === r ? selection.col : -1}
                 editedCols={editedRows.get(r) ?? null}
                 editingCol={isEditingRow ? editing.col : -1}
                 editValue={isEditingRow ? editing.value : ""}
                 editInputRef={editInputRef}
-                onCellDown={onCellDown}
-                onCellDoubleClick={onCellDoubleClick}
-                onCellMenu={onCellMenu}
+                selFrom={selFrom}
+                selTo={selTo}
+                focusCol={focusColHere}
+                rowSelected={rowSelected}
+                onCellDown={cellDown}
+                onCellEnter={cellEnter}
+                onCellDoubleClick={cellDoubleClick}
+                onCellMenu={handleCellMenu}
+                onRowDown={rowDown}
+                onRowEnter={rowEnter}
+                onRowMenu={handleRowMenu}
                 onEditChange={onEditChange}
                 onEditKeyDown={onEditKeyDown}
                 onEditBlur={onEditBlur}

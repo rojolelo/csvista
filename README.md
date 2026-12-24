@@ -17,23 +17,26 @@ Visor de CSV para Windows pensado para abrir archivos enormes al instante, con e
 - Columnas numéricas alineadas a la derecha en monoespaciada, resto en sans.
 - Redimensionar columnas arrastrando el borde; doble clic para ajustar una; botón **Ajustar columnas** para todas.
 - Navegación con teclado (`↑ ↓ ← →`, `Inicio`, `Fin`, `RePág`, `AvPág`, `Ctrl+Inicio`, `Ctrl+Fin`).
-- **Copiar sin editar**: selecciona una celda y pulsa `Ctrl+C` (o clic derecho → **Copiar valor**). Nunca entra en modo edición.
+- **Copiar sin editar**: selecciona una celda (o un rango, o una fila entera) y pulsa `Ctrl+C`; o clic derecho → **Copiar valor** / **Copiar fila**. Nunca entra en modo edición.
+- **Selección tipo hoja de cálculo**: clic en una celda, arrastra o usa `Shift+flechas` / `Shift+clic` para rangos rectangulares; clic en el **número de fila** (y arrastra o `Shift+clic` para varias) selecciona filas completas. `Ctrl+flecha abajo/arriba` salta al final/principio de la tabla y `Ctrl+flecha izq./der.` a los extremos de la fila.
 - **Vista transpuesta** (botón **Transponer** o `Ctrl+T`): intercambia filas y columnas. Cada columna original pasa a ser una fila (`Campo | Fila 1 | Fila 2 | …`), ideal para archivos anchos con pocas filas. Si el archivo es un único registro, cada valor se muestra como una fila en una sola columna. Disponible hasta 200 filas de datos.
 - Sin nube ni telemetría: todo ocurre en tu equipo y el archivo solo se escribe cuando pulsas **Guardar**.
 
-## Editar, insertar y duplicar filas
+## Editar, insertar, duplicar y eliminar filas
 
 ![Menú contextual de fila](docs/edicion.png)
 
 - **Cambiar una celda**: doble clic sobre ella (o `Enter` / `F2` con la celda seleccionada), escribe el valor y `Enter` para confirmar o `Esc` para cancelar. `Tab` confirma y pasa a la siguiente columna.
-- **Añadir fila**: botón **Añadir fila** en la barra (la añade al final y abre su primera celda para escribir).
-- **Insertar donde quieras**: clic derecho sobre una fila → **Insertar fila arriba** o **Insertar fila abajo**.
+- **Insertar donde quieras**: clic derecho sobre una celda o sobre el **número de fila** → **Insertar fila arriba** o **Insertar fila abajo** (abre la primera celda de la fila nueva para escribir directamente).
 - **Duplicar fila**: clic derecho → **Duplicar fila** (la copia justo debajo con sus valores actuales, incluidos los cambios sin guardar).
+- **Eliminar filas**: con una fila (o varias con `Shift+clic`/arrastre en los números) seleccionada, pulsa `Supr`/`Retroceso`; o clic derecho → **Eliminar fila**. En una selección de celdas, `Supr`/`Retroceso` **vacía el contenido** de las celdas seleccionadas.
+- **Copiar y pegar dentro de la app**: `Ctrl+C` copia la selección (celda, rango o filas) como texto TSV al portapapeles y también en un portapapeles interno; `Ctrl+V` pega en la celda activa reemplazando su valor y, si copiaste un rango, rellena tantas filas/columnas como quepan. No hace falta entrar en modo edición. Si no hay portapapeles interno se intenta leer el del sistema (TSV).
+- **Fila nueva vacía + `Esc`**: si insertas o duplicas una fila y la abandonas sin escribir nada, `Esc` la descarta y desaparece (solo si sigue completamente vacía).
 - Las celdas modificadas llevan una **esquinita roja**; las filas nuevas se marcan como cambios pendientes.
 - **Guardar**: botón rojo **Guardar** (aparece cuando hay cambios) o `Ctrl+S`. Escribe el archivo en disco y lo vuelve a indexar sin perder la posición del scroll.
 - Si intentas abrir otro archivo, cambiar el separador o cerrar la ventana con cambios sin guardar, la app pide confirmación.
-- La edición solo está activa en la vista normal (en la vista transpuesta se puede ver y copiar, no editar).
-- Al guardar: las filas no tocadas se copian byte a byte si no hay filas insertadas; las editadas se regeneran con el mismo separador y entrecomillado correctos. Se conserva Windows-1252 o UTF-8 (y el BOM si lo había). Los archivos UTF-16 se guardan como UTF-8.
+- La edición solo está activa en la vista normal (en la vista transpuesta se puede ver, seleccionar y copiar, no editar).
+- Al guardar: sin filas insertadas ni eliminadas, las filas no tocadas se copian byte a byte y solo se regeneran las editadas; si hay filas insertadas, duplicadas o eliminadas se reescribe el archivo en el nuevo orden con el mismo separador y entrecomillado correctos. Se conserva Windows-1252 o UTF-8 (y el BOM si lo había). Los archivos UTF-16 se guardan como UTF-8.
 
 ## Vista transpuesta
 
@@ -88,7 +91,7 @@ npm run tauri build
 Salidas:
 
 - Ejecutable portable: `src-tauri/target/release/csvista.exe`
-- Instalador NSIS: `src-tauri/target/release/bundle/nsis/CSVista_1.1.0_x64-setup.exe`
+- Instalador NSIS: `src-tauri/target/release/bundle/nsis/CSVista_1.2.0_x64-setup.exe`
 
 El instalador registra la asociación con `.csv` y `.tsv` (rol «Visor») y se instala por usuario, sin permisos de administrador.
 
@@ -153,13 +156,15 @@ O desde la web: **Releases → Draft a new release → elige/crea el tag → arr
 csv-viewer/
 ├─ src/                     Frontend React + TypeScript
 │  ├─ App.tsx               Barra, estado, atajos, menú contextual, confirmaciones
-│  ├─ TableView.tsx         Tabla virtualizada, selección, edición en línea, redimensionado
+│  ├─ TableView.tsx         Tabla virtualizada, selección de celdas/filas/rangos, edición, copiar/pegar
 │  ├─ lib/format.ts         Formato es-ES, anchos de columna, detección de numéricos
+│  ├─ lib/clipboard.ts      Portapapeles interno y conversión TSV
 │  └─ styles.css            Tema «hoja contable» (papel verde, tinta, lápiz rojo)
 ├─ src-tauri/
 │  ├─ src/csvcore.rs        Núcleo: index(), parse_record(), write_record(), sniff_delimiter(), tests
 │  ├─ src/lib.rs            Comandos Tauri: open_file, get_rows, get_transposed, insert_row,
-│  │                        duplicate_row, set_cell, save_file, startup_path
+│  │                        duplicate_row, delete_rows, discard_empty_inserted_row, set_cell,
+│  │                        set_cells, save_file, startup_path
 │  ├─ tauri.conf.json       Ventana, CSP, iconos, asociaciones de archivo
 │  └─ capabilities/         Permisos (diálogo de apertura/confirmación, destruir ventana)
 └─ samples/                 Archivos de ejemplo (ventas, inventario cp1252, UTF-16, comillas)
@@ -168,7 +173,8 @@ csv-viewer/
 ## Limitaciones conocidas
 
 - Windows de 64 bits únicamente (el workflow también compila macOS Apple Silicon y Linux .deb; no se han probado en ejecución aquí).
-- Edición mínima: no se pueden borrar filas ni columnas, ni editar la cabecera, ni añadir/eliminar columnas.
+- Edición mínima: no se pueden añadir, borrar ni editar columnas, ni editar la cabecera.
+- En la vista transpuesta no se edita ni se eliminan filas (sí se selecciona y copia); insertar, duplicar y eliminar solo están disponibles en la vista normal.
 - La vista transpuesta está limitada a archivos con **hasta 200 filas de datos** (el botón se desactiva en archivos más largos) y no virtualiza en horizontal; en ella no se edita.
 - Al guardar con filas insertadas se reescribe el archivo completo con el formato normalizado (mismo separador, comillas solo cuando hacen falta y el mismo tipo de salto de línea predominante).
 - Si el archivo se modifica fuera de CSVista mientras está abierto, la app puede mostrar una instantánea inconsistente; vuelve a abrirlo.

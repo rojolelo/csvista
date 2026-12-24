@@ -89,6 +89,17 @@ export function IconSave({ size = 15 }: IconProps) {
   );
 }
 
+export function IconTrash({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <path d="M2.8 4.4h10.4" />
+      <path d="M6.2 4.4V2.9h3.6v1.5" />
+      <path d="M4.3 4.4l.6 8.2c.04.5.4.8.9.8h4.4c.5 0 .86-.3.9-.8l.6-8.2" />
+      <path d="M6.6 6.9v3.9M9.4 6.9v3.9" />
+    </svg>
+  );
+}
+
 export function IconDrop({ size = 40 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" {...stroke} strokeWidth={2}>
