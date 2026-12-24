@@ -126,6 +126,15 @@ export function IconCheck({ size = 14 }: IconProps) {
   );
 }
 
+export function IconUpdate({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <path d="M13.8 2.4V6h-3.6" />
+      <path d="M12.29 9a5.4 5.4 0 1 1-1.27-5.62L13.8 6" />
+    </svg>
+  );
+}
+
 export function IconGlobe({ size = 15 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>

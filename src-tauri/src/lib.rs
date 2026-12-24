@@ -1024,10 +1024,46 @@ fn startup_path(state: State<AppState>) -> Option<String> {
     state.startup.lock().unwrap().clone()
 }
 
+/// «auto» solo cuando la app se ejecuta desde la instalación NSIS por usuario de
+/// Windows (el updater puede instalar ahí); en portable u otros sistemas solo se
+/// ofrece el aviso con descarga desde GitHub Releases.
+#[tauri::command]
+fn update_mode() -> &'static str {
+    #[cfg(target_os = "windows")]
+    {
+        let normalize = |p: &Path| {
+            p.to_string_lossy()
+                .trim_start_matches(r"\\?\")
+                .replace('/', r"\")
+                .to_lowercase()
+        };
+        let installed = std::env::current_exe()
+            .ok()
+            .and_then(|exe| {
+                let local = std::env::var_os("LOCALAPPDATA")?;
+                let expected = Path::new(&local).join("CSVista").join("csvista.exe");
+                Some(normalize(&exe) == normalize(&expected))
+            })
+            .unwrap_or(false);
+        if installed {
+            "auto"
+        } else {
+            "download"
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        "download"
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(AppState::default())
         .setup(|app| {
             let state = app.state::<AppState>();
@@ -1050,7 +1086,8 @@ pub fn run() {
             undo,
             redo,
             save_file,
-            startup_path
+            startup_path,
+            update_mode
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar CSVista");

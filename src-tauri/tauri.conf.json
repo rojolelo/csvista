@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "CSVista",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "identifier": "com.ronny.csvista",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -57,6 +57,17 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk0NzcwN0VGMTQyMkFCRjIKUldUeXF5SVU3d2QzbERRTVJiU0xnSGtNU1hRZXQ0NEhJdldjRHgzUGxoNk8yQ0l2N2tlOXB3Z2gK",
+      "endpoints": [
+        "https://github.com/rojolelo/csvista/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

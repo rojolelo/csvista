@@ -24,11 +24,15 @@ jobs:
             target: x86_64-pc-windows-msvc
             arch: x64
             bundles: nsis
+            updater_args: --config src-tauri/tauri.updater.conf.json
+            include_updater_json: true
           - platform: ubuntu-22.04
             os_name: Linux x64 (.deb)
             target: x86_64-unknown-linux-gnu
             arch: amd64
             bundles: deb
+            updater_args: ""
+            include_updater_json: false
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -66,25 +70,33 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
           releaseName: "CSVista v__VERSION__"
           releaseBody: |
-            Visor de CSV para Windows con edición y selección tipo hoja de cálculo. Proyecto creado 100 % con IA para uso personal.
+            Fast, lightweight CSV/TSV viewer for Windows. Opens huge files instantly.
 
-            ### Descargas
+            ### Downloads
 
-            - **Windows x64**: `CSVista___VERSION___x64-setup.exe` (instalador) y `CSVista___VERSION___portable_x64.zip` (portable)
-            - **Linux x64 (Ubuntu, Pop!_OS y derivados de Debian/Ubuntu)**: `CSVista___VERSION___amd64.deb`
-            - **macOS Apple Silicon (arm64)**: `CSVista___VERSION___aarch64.dmg` (cuando no se omite macOS)
+            - **Windows x64**: `CSVista___VERSION___x64-setup.exe` (installer) and `CSVista___VERSION___portable_x64.zip` (portable)
+            - **Linux x64 (Ubuntu, Pop!_OS and Debian/Ubuntu derivatives)**: `CSVista___VERSION___amd64.deb`
+            - **macOS Apple Silicon (arm64)**: `CSVista___VERSION___aarch64.dmg` (when macOS is not skipped)
 
-            ### Notas
+            ### Automatic updates
 
-            - Los binarios no están firmados. En Windows, SmartScreen puede pedir confirmación; en macOS, la primera vez ábrelo con clic derecho → Abrir.
-            - El `.deb` se compiló en Ubuntu 22.04 (glibc 2.35): funciona en Ubuntu 22.04+ y Pop!_OS 22.04+.
+            Installed Windows copies check GitHub Releases on startup and offer a one-click update (or download from this page for portable and Linux builds).
+
+            ### Notes
+
+            - Binaries are not Authenticode-signed: on Windows, SmartScreen may ask for confirmation; the first updater-enabled version must be installed manually. Later updates are verified with the updater signing key.
+            - The `.deb` was built on Ubuntu 22.04 (glibc 2.35): it works on Ubuntu 22.04+ and Pop!_OS 22.04+.
           releaseDraft: true
           prerelease: false
-          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+          includeUpdaterJson: ${{ matrix.include_updater_json }}
+          updaterJsonPreferNsis: true
+          args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} ${{ matrix.updater_args }}
 
       - name: Crear ZIP portable y adjuntarlo (Windows)
         if: startsWith(matrix.platform, 'windows')
@@ -135,4 +147,5 @@ jobs:
           releaseName: "CSVista v__VERSION__"
           releaseDraft: true
           prerelease: false
+          includeUpdaterJson: false
           args: --target aarch64-apple-darwin --bundles app,dmg

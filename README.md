@@ -16,6 +16,10 @@ Download the latest version from [GitHub Releases](https://github.com/rojolelo/c
 
 **Platform support:** Windows 10/11 64-bit is the primary supported and tested platform. The Linux `.deb` package is published but has not been runtime-tested, and macOS builds are not currently published.
 
+### Automatic updates
+
+Starting with v1.2.2, installed Windows copies check GitHub Releases at startup. When a newer version is available, a non-blocking notice offers **Update now** (downloads, verifies and installs the update, then restarts CSVista) or **Later**. Portable and Linux builds show **Download**, which opens the Releases page in the browser. No administrator rights are required; the first updater-enabled version has to be installed manually once.
+
 ## What it does
 
 - Opens CSV, TSV and similar files by drag and drop, with `Ctrl+O`, from the **Open CSV** button, or by passing the path as an argument (`CSVista.exe data.csv`).
@@ -31,6 +35,7 @@ Download the latest version from [GitHub Releases](https://github.com/rojolelo/c
 - **Spreadsheet-style selection**: click a cell, drag, or use `Shift+Arrows` / `Shift+click` to select rectangular ranges; click a **row number** (and drag or `Shift+click` for multiple rows) to select entire rows. `Ctrl+Down/Up` jumps to the end/start of the table, and `Ctrl+Left/Right` jumps to the ends of the row.
 - **Transposed view** (**Transpose** button or `Ctrl+T`): swaps rows and columns. Each original column becomes a row (`Field | Row 1 | Row 2 | …`), which is ideal for wide files with few rows. If the file is a single record, each value is shown as a row in a single column. Available for up to 200 data rows.
 - **Language**: English and Spanish UI, switchable from the flag buttons on the start screen or from the app menu (right-click the CSVista logo while a file is open → **Options → Change language**). The choice is remembered on your device.
+- **Update notice**: installed Windows builds offer one-click updates; portable/Linux builds link to GitHub Releases (see [Automatic updates](#automatic-updates)).
 - No cloud and no telemetry: everything happens on your machine, and the file is written only when you press **Save**.
 
 ## Edit, insert, duplicate and delete rows
@@ -122,9 +127,10 @@ csv-viewer/
 │  ├─ src/csvcore.rs        Core: index(), parse_record(), write_record(), sniff_delimiter(), tests
 │  ├─ src/lib.rs            Tauri commands: open_file, get_rows, get_transposed, insert_row,
 │  │                        duplicate_row, delete_rows, discard_empty_inserted_row, set_cell,
-│  │                        set_cells, save_file, undo, redo, startup_path
-│  ├─ tauri.conf.json       Window, CSP, icons, file associations
-│  └─ capabilities/         Permissions (open/confirm dialog, destroy window)
+│  │                        set_cells, save_file, undo, redo, startup_path, update_mode
+│  ├─ tauri.conf.json       Window, CSP, icons, file associations, updater public key
+│  ├─ tauri.updater.conf.json  Release-only override enabling signed updater artifacts
+│  └─ capabilities/         Permissions (dialogs, updater, restart, opener, destroy window)
 └─ samples/                 Sample files (sales, Windows-1252 inventory, UTF-16 TSV, quoted fields)
 ```
 
@@ -137,6 +143,7 @@ csv-viewer/
 - Saving with inserted rows rewrites the entire file in normalized form (same delimiter, quotes only where needed, and the same predominant line ending).
 - If the file is modified outside CSVista while it is open, the app may show an inconsistent snapshot; reopen it.
 - Files with more than one million rows scroll in proportional steps (one row per tick) instead of pixel by pixel.
+- Automatic in-app updates apply to installed Windows builds; portable builds and Linux `.deb` show the update notice with a **Download** link to GitHub Releases instead.
 - Not a spreadsheet: no formulas, filters, sorting or export.
 
 ## License

@@ -70,6 +70,23 @@ const es = {
   copiedValue: (value: string) => `Copiado: «${value}»`,
   copyError: "No se pudo copiar al portapapeles",
 
+  // Aviso de actualización
+  updateAria: "Aviso de actualización",
+  updateAvailable: (version: string) =>
+    `Hay una nueva actualización disponible (v${version}).`,
+  updateAvailableAutoHint: "Instálala ahora; CSVista se reiniciará al terminar.",
+  updateAvailableDownloadHint: "Descárgala desde GitHub Releases.",
+  updateNow: "Actualizar ahora",
+  updateDownload: "Descargar",
+  updateLater: "Más tarde",
+  updateClose: "Cerrar",
+  updateDownloading: (pct: number) => `Descargando actualización… ${pct} %`,
+  updateDownloadingIndeterminate: "Descargando actualización…",
+  updateInstalling: "Instalando actualización…",
+  updateProgressAria: "Progreso de la descarga",
+  updateErrorTitle: "No se pudo actualizar automáticamente.",
+  updateErrorHint: "Puedes descargar la nueva versión desde GitHub Releases.",
+
   // Zona de arrastre
   dropTitle: "Suelta el CSV para verlo",
   dropSub: "Se abrirá en CSVista. Nada sale de tu equipo.",
@@ -192,6 +209,23 @@ const en: Strings = {
   cellCopied: "Cell copied",
   copiedValue: (value: string) => `Copied: “${value}”`,
   copyError: "Could not copy to the clipboard",
+
+  // Update notice
+  updateAria: "Update notice",
+  updateAvailable: (version: string) =>
+    `There is a new update available (v${version}).`,
+  updateAvailableAutoHint: "Install it now; CSVista will restart when it finishes.",
+  updateAvailableDownloadHint: "Download it from GitHub Releases.",
+  updateNow: "Update now",
+  updateDownload: "Download",
+  updateLater: "Later",
+  updateClose: "Close",
+  updateDownloading: (pct: number) => `Downloading update… ${pct} %`,
+  updateDownloadingIndeterminate: "Downloading update…",
+  updateInstalling: "Installing update…",
+  updateProgressAria: "Download progress",
+  updateErrorTitle: "Could not update automatically.",
+  updateErrorHint: "You can download the new version from GitHub Releases.",
 
   // Drop overlay
   dropTitle: "Drop the CSV to view it",

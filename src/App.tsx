@@ -4,6 +4,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { check, type Update } from "@tauri-apps/plugin-updater";
 import TableView from "./TableView";
 import {
   FlagEN,
@@ -20,6 +23,7 @@ import {
   IconSave,
   IconTranspose,
   IconTrash,
+  IconUpdate,
   LogoMark,
 } from "./icons";
 import {
@@ -992,6 +996,8 @@ export default function App() {
         </div>
       )}
 
+      <UpdateNotice t={t} />
+
       {dragOver && (
         <div className="drop">
           <div className="drop-box">
@@ -1158,6 +1164,246 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+/* ---------- Aviso de actualización ---------- */
+
+/** Retardo antes de consultar si hay una versión nueva (deja pintar la ventana primero). */
+const UPDATE_CHECK_DELAY_MS = 1600;
+const UPDATE_CHECK_TIMEOUT_MS = 12000;
+const UPDATE_DOWNLOAD_TIMEOUT_MS = 300000;
+const RELEASES_URL = "https://github.com/rojolelo/csvista/releases/latest";
+
+type UpdateMode = "auto" | "download";
+
+/** Estado del aviso flotante de actualización (no bloqueante). */
+type UpdateState =
+  | { phase: "available"; mode: UpdateMode; version: string }
+  | { phase: "downloading"; version: string; percent: number | null }
+  | { phase: "installing"; version: string }
+  | { phase: "error"; version: string };
+
+/**
+ * Aviso flotante de actualización:
+ * - Comprueba una sola vez al montar la app (tras un pequeño retardo) y en silencio.
+ * - En modo `auto` (app instalada en Windows) ofrece descargar e instalar;
+ *   en modo `download` (portable u otros sistemas) abre GitHub Releases.
+ * - Nunca bloquea la edición ni el desplazamiento; se puede aplazar o cerrar.
+ */
+function UpdateNotice({ t }: { t: Strings }) {
+  const [state, setState] = useState<UpdateState | null>(null);
+  /** Recurso Update del backend; se cierra al descartar/desmontar si no hay descarga en curso. */
+  const updateRef = useRef<Update | null>(null);
+  const busyRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const rawMode = await invoke<"auto" | "download">("update_mode");
+          const mode: UpdateMode = rawMode === "auto" ? "auto" : "download";
+          const update =
+            mode === "auto"
+              ? await check({ timeout: UPDATE_CHECK_TIMEOUT_MS })
+              : await check({ target: "windows-x86_64", timeout: UPDATE_CHECK_TIMEOUT_MS });
+          if (!update) return;
+          if (cancelled) {
+            void update.close().catch(() => {});
+            return;
+          }
+          updateRef.current = update;
+          setState({ phase: "available", mode, version: update.version });
+        } catch {
+          // Sin conexión, sin actualización, fuera de Tauri o error del plugin: no mostrar nada.
+        }
+      })();
+    }, UPDATE_CHECK_DELAY_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (busyRef.current) return; // No cerrar el recurso mientras se descarga/instala.
+      const update = updateRef.current;
+      updateRef.current = null;
+      if (update) void update.close().catch(() => {});
+    };
+  }, []);
+
+  /** Oculta el aviso y libera el recurso Update (mejor esfuerzo). */
+  const dismiss = useCallback(() => {
+    setState(null);
+    if (busyRef.current) return;
+    const update = updateRef.current;
+    updateRef.current = null;
+    if (update) void update.close().catch(() => {});
+  }, []);
+
+  /** Descarga e instala la actualización detectada (solo modo `auto`). */
+  const startUpdate = useCallback(async () => {
+    const update = updateRef.current;
+    if (!update || busyRef.current) return;
+    busyRef.current = true;
+    const version = update.version;
+    let total = 0;
+    let received = 0;
+    let shownPct = -1;
+    setState({ phase: "downloading", version, percent: null });
+    try {
+      await update.downloadAndInstall(
+        (event) => {
+          if (event.event === "Started") {
+            total = event.data.contentLength ?? 0;
+            received = 0;
+            shownPct = 0;
+            setState({ phase: "downloading", version, percent: total > 0 ? 0 : null });
+          } else if (event.event === "Progress") {
+            received += event.data.chunkLength;
+            if (total > 0) {
+              // Hasta 99 %: el texto «Instalando…» llega con el evento Finished.
+              const pct = Math.min(99, Math.floor((received / total) * 100));
+              if (pct !== shownPct) {
+                shownPct = pct;
+                setState({ phase: "downloading", version, percent: pct });
+              }
+            }
+          } else if (event.event === "Finished") {
+            setState({ phase: "installing", version });
+          }
+        },
+        { timeout: UPDATE_DOWNLOAD_TIMEOUT_MS, restartAfterInstall: true },
+      );
+      // En Windows el proceso termina al lanzarse el instalador; si se vuelve aquí
+      // (otras plataformas o versiones futuras), reiniciar para cargar la versión nueva.
+      await relaunch();
+    } catch {
+      busyRef.current = false;
+      setState({ phase: "error", version });
+    }
+  }, []);
+
+  /** Abre GitHub Releases en el navegador; si se abre bien, descarta el aviso. */
+  const openReleases = useCallback(async () => {
+    try {
+      await openUrl(RELEASES_URL);
+      dismiss();
+    } catch {
+      // Si no se pudo abrir el navegador, el aviso sigue visible para reintentar.
+    }
+  }, [dismiss]);
+
+  let liveText = "";
+  if (state) {
+    if (state.phase === "available") liveText = t.updateAvailable(state.version);
+    else if (state.phase === "downloading") liveText = t.updateDownloadingIndeterminate;
+    else if (state.phase === "installing") liveText = t.updateInstalling;
+    else liveText = t.updateErrorTitle;
+  }
+
+  return (
+    <>
+      <span className="sr-only" role="status" aria-live="polite">
+        {liveText}
+      </span>
+      {state && (
+        <div
+          className={`update-card${state.phase === "error" ? " is-error" : ""}`}
+          role="region"
+          aria-label={t.updateAria}
+        >
+          <span className="update-icon" aria-hidden="true">
+            <IconUpdate size={17} />
+          </span>
+          <div className="update-body">
+            {state.phase === "available" && (
+              <>
+                <div className="update-title">{t.updateAvailable(state.version)}</div>
+                <div className="update-sub">
+                  {state.mode === "auto"
+                    ? t.updateAvailableAutoHint
+                    : t.updateAvailableDownloadHint}
+                </div>
+              </>
+            )}
+
+            {state.phase === "downloading" && (
+              <>
+                <div className="update-title">
+                  {state.percent === null
+                    ? t.updateDownloadingIndeterminate
+                    : t.updateDownloading(state.percent)}
+                </div>
+                <div
+                  className={`update-bar${state.percent === null ? " indeterminate" : ""}`}
+                  role="progressbar"
+                  aria-label={t.updateProgressAria}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={state.percent ?? undefined}
+                >
+                  <span
+                    style={state.percent !== null ? { width: `${state.percent}%` } : undefined}
+                  />
+                </div>
+              </>
+            )}
+
+            {state.phase === "installing" && (
+              <>
+                <div className="update-title">{t.updateInstalling}</div>
+                <div
+                  className="update-bar indeterminate"
+                  role="progressbar"
+                  aria-label={t.updateInstalling}
+                >
+                  <span />
+                </div>
+              </>
+            )}
+
+            {state.phase === "error" && (
+              <>
+                <div className="update-title">{t.updateErrorTitle}</div>
+                <div className="update-sub">{t.updateErrorHint}</div>
+              </>
+            )}
+
+            {(state.phase === "available" || state.phase === "error") && (
+              <div className="update-actions">
+                {state.phase === "available" && state.mode === "auto" ? (
+                  <>
+                    <button type="button" className="btn-ghost update-later" onClick={dismiss}>
+                      {t.updateLater}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary update-main"
+                      onClick={() => void startUpdate()}
+                    >
+                      {t.updateNow}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="btn-ghost update-later" onClick={dismiss}>
+                      {state.phase === "error" ? t.updateClose : t.updateLater}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary update-main"
+                      onClick={() => void openReleases()}
+                    >
+                      {t.updateDownload}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
