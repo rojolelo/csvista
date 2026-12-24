@@ -1,5 +1,7 @@
 # CSVista
 
+**CSVista** is a fast **CSV viewer for Windows** built with **Rust, Tauri and React**: a lightweight desktop CSV/TSV reader that opens very large files instantly (memory-mapped index and a virtualized table), with minimal editing, row operations, copy/paste, undo/redo and a transposed view.
+
 Visor de CSV para Windows pensado para abrir archivos enormes al instante, con edición mínima: cambiar el valor de una celda, insertar filas donde quieras y duplicar filas. Hecho con **Tauri 2 + Rust + React**.
 
 > **Nota:** proyecto creado 100 % con IA (código, diseño y pruebas asistidos por IA) para uso personal.
