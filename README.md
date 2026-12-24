@@ -151,6 +151,15 @@ gh release upload v1.1.1 archivo-extra.zip
 
 O desde la web: **Releases → Draft a new release → elige/crea el tag → arrastra los archivos → Publish release**.
 
+## Prueba nativa con egui (rama `native-egui`)
+
+En la carpeta [`native/`](native/README.md) hay un prototipo **solo de prueba** de visor CSV escrito en Rust con **egui/eframe**, sin WebView2: reutiliza el mismo `csvcore.rs` (mmap, índice, parseo perezoso) y pinta la tabla a mano (cabecera y números de fila fijos, cebra, columnas numéricas a la derecha, redimensionado, selección + `Ctrl+C`).
+
+- Consumo medido en este equipo: **1 proceso**, ~75 MB de working set / ~76–80 MB privados en reposo (~88 MB privados con un CSV de 1.000.000 de filas; el archivo mapeado se ve en working set como caché compartida).
+- Frente a los ~92 MB en 7 procesos de la versión WebView2: la ganancia de RAM es moderada, pero desaparecen el runtime WebView2 y sus procesos.
+- Solo lectura y sin las funciones de edición de la app principal; probado solo en Windows.
+- Se ejecuta con `cd native && cargo run --release -- ..\samples\ventas-2026.csv`.
+
 ## Estructura
 
 ```

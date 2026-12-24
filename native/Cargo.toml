@@ -1,0 +1,31 @@
+﻿[package]
+name = "csvista-native"
+version = "0.1.0"
+edition = "2021"
+description = "Prueba de visor CSV nativo (egui) sin WebView"
+
+[[bin]]
+name = "csvista-native"
+path = "src/main.rs"
+
+[dependencies]
+# Backend OpenGL (glow) en vez de wgpu: mucho menos consumo de memoria.
+# Se omite accesskit/web_screen_reader para aligerar la prueba.
+eframe = { version = "0.38", default-features = false, features = [
+    "glow",
+    "default_fonts",
+    "clipboard",
+    "links",
+    "x11",
+    "wayland",
+] }
+rfd = "0.18"
+memmap2 = "0.9"
+memchr = "2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
