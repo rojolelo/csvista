@@ -808,6 +808,58 @@ body.col-resizing * {
   text-wrap: pretty;
 }
 
+/* Selector de idioma de la pantalla de inicio */
+
+.lang-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 26px;
+  padding: 4px;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  box-shadow: 0 1px 2px rgba(24, 33, 28, 0.04);
+}
+
+.lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.14s var(--ease),
+    color 0.14s var(--ease),
+    border-color 0.14s var(--ease);
+}
+
+.lang-btn:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+
+.lang-btn[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--rule-strong);
+  box-shadow:
+    0 1px 2px rgba(24, 33, 28, 0.08),
+    inset 0 -2px 0 var(--red);
+}
+
+.lang-btn:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
 /* ---------- Menú contextual de fila/celda ---------- */
 
 .ctx-menu {
@@ -883,6 +935,118 @@ body.col-resizing * {
   height: 1px;
   margin: 4px 7px;
   background: var(--rule);
+}
+
+.ctx-item:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ctx-item:disabled:hover,
+.ctx-item:disabled:focus-visible {
+  background: transparent;
+}
+
+.ctx-item:disabled:hover svg {
+  color: var(--ink-3);
+}
+
+/* Menú del logotipo (clic derecho sobre la marca con un archivo abierto) */
+
+.logo-menu {
+  min-width: 224px;
+}
+
+.ctx-sub-wrap {
+  position: relative;
+}
+
+.ctx-item[aria-expanded="true"] {
+  background: #e7eee1;
+}
+
+.ctx-chevron {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding-left: 18px;
+  color: var(--ink-3);
+  transition: transform 0.12s var(--ease);
+}
+
+.ctx-chevron svg {
+  color: inherit;
+}
+
+.ctx-sub-wrap.left .ctx-chevron {
+  transform: rotate(180deg);
+}
+
+.ctx-menu.ctx-sub {
+  position: absolute;
+  z-index: 71;
+  top: -5px;
+  left: calc(100% + 5px);
+  min-width: 196px;
+  animation: ctx-sub-in 0.1s ease-out;
+}
+
+.ctx-sub-wrap.left .ctx-sub {
+  left: auto;
+  right: calc(100% + 5px);
+}
+
+.ctx-sub-wrap.up .ctx-sub {
+  top: auto;
+  bottom: -5px;
+}
+
+@keyframes ctx-sub-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ctx-label {
+  padding: 4px 9px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.ctx-lang-item[aria-checked="true"] {
+  background: #eff3e9;
+  font-weight: 600;
+}
+
+.ctx-lang-item[aria-checked="true"]:hover,
+.ctx-lang-item[aria-checked="true"]:focus-visible {
+  background: #e7eee1;
+}
+
+.ctx-check {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding-left: 16px;
+}
+
+.ctx-item .ctx-check svg,
+.ctx-item:hover .ctx-check svg,
+.ctx-item:focus-visible .ctx-check svg {
+  color: var(--red);
+}
+
+.flag {
+  flex: none;
+  border-radius: 2.5px;
+  box-shadow: 0 0 0 1px rgba(24, 33, 28, 0.18);
 }
 
 /* ---------- Barra de estado ---------- */

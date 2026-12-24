@@ -2,197 +2,152 @@
 
 **CSVista** is a fast **CSV viewer for Windows** built with **Rust, Tauri and React**: a lightweight desktop CSV/TSV reader that opens very large files instantly (memory-mapped index and a virtualized table), with minimal editing, row operations, copy/paste, undo/redo and a transposed view.
 
-Visor de CSV para Windows pensado para abrir archivos enormes al instante, con edición mínima: cambiar el valor de una celda, insertar filas donde quieras y duplicar filas. Hecho con **Tauri 2 + Rust + React**.
-
-> **Nota:** proyecto creado 100 % con IA (código, diseño y pruebas asistidos por IA) para uso personal.
-
 ![CSVista](docs/captura.png)
 
-## Qué hace
+## Installation
 
-- Abre CSV, TSV y similares por arrastrar y soltar, con `Ctrl+O`, desde el botón **Abrir CSV** o pasando la ruta como argumento (`CSVista.exe datos.csv`).
-- Indexa el archivo una sola vez y solo analiza las filas que caben en pantalla.
-- Desplazamiento virtualizado: la tabla solo tiene en el DOM las filas visibles.
-- Detecta el separador automáticamente (`, ; tabulador |`) y permite cambiarlo a mano.
-- Codificaciones: UTF-8 (con o sin BOM), UTF-16 LE/BE con BOM y Windows-1252 como respaldo.
-- Comillas, comillas escapadas (`""`), saltos de línea dentro de campos, CRLF/LF/CR, líneas en blanco y filas irregulares.
-- Columnas numéricas alineadas a la derecha en monoespaciada, resto en sans.
-- Redimensionar columnas arrastrando el borde; doble clic para ajustar una; botón **Ajustar columnas** para todas.
-- Navegación con teclado (`↑ ↓ ← →`, `Inicio`, `Fin`, `RePág`, `AvPág`, `Ctrl+Inicio`, `Ctrl+Fin`).
-- **Copiar sin editar**: selecciona una celda (o un rango, o una fila entera) y pulsa `Ctrl+C`; o clic derecho → **Copiar valor** / **Copiar fila**. Nunca entra en modo edición.
-- **Selección tipo hoja de cálculo**: clic en una celda, arrastra o usa `Shift+flechas` / `Shift+clic` para rangos rectangulares; clic en el **número de fila** (y arrastra o `Shift+clic` para varias) selecciona filas completas. `Ctrl+flecha abajo/arriba` salta al final/principio de la tabla y `Ctrl+flecha izq./der.` a los extremos de la fila.
-- **Vista transpuesta** (botón **Transponer** o `Ctrl+T`): intercambia filas y columnas. Cada columna original pasa a ser una fila (`Campo | Fila 1 | Fila 2 | …`), ideal para archivos anchos con pocas filas. Si el archivo es un único registro, cada valor se muestra como una fila en una sola columna. Disponible hasta 200 filas de datos.
-- Sin nube ni telemetría: todo ocurre en tu equipo y el archivo solo se escribe cuando pulsas **Guardar**.
+Download the latest version from [GitHub Releases](https://github.com/rojolelo/csvista/releases/latest). In the asset names below, `x.y.z` is the release version.
 
-## Editar, insertar, duplicar y eliminar filas
+| Download | File | Notes |
+|---|---|---|
+| Windows x64 installer | `CSVista_x.y.z_x64-setup.exe` | Installs CSVista per user (no administrator rights required) and associates `.csv` and `.tsv` files with CSVista as a viewer. |
+| Windows x64 portable | `CSVista_x.y.z_portable_x64.zip` | Unzip and run `csvista.exe`; no installation needed. |
+| Linux x64 (.deb) | `CSVista_x.y.z_amd64.deb` | Published for Debian/Ubuntu-based distributions, but not runtime-tested yet. |
 
-![Menú contextual de fila](docs/edicion.png)
+**Platform support:** Windows 10/11 64-bit is the primary supported and tested platform. The Linux `.deb` package is published but has not been runtime-tested, and macOS builds are not currently published.
 
-- **Cambiar una celda**: doble clic sobre ella (o `Enter` / `F2` con la celda seleccionada), escribe el valor y `Enter` para confirmar o `Esc` para cancelar. `Tab` confirma y pasa a la siguiente columna.
-- **Insertar donde quieras**: clic derecho sobre una celda o sobre el **número de fila** → **Insertar fila arriba** o **Insertar fila abajo** (abre la primera celda de la fila nueva para escribir directamente).
-- **Duplicar fila**: clic derecho → **Duplicar fila** (la copia justo debajo con sus valores actuales, incluidos los cambios sin guardar).
-- **Eliminar filas**: con una fila (o varias con `Shift+clic`/arrastre en los números) seleccionada, pulsa `Supr`/`Retroceso`; o clic derecho → **Eliminar fila**. En una selección de celdas, `Supr`/`Retroceso` **vacía el contenido** de las celdas seleccionadas.
-- **Copiar y pegar dentro de la app**: `Ctrl+C` copia la selección (celda, rango o filas) como texto TSV al portapapeles y también en un portapapeles interno; `Ctrl+V` pega en la celda activa reemplazando su valor y, si copiaste un rango, rellena tantas filas/columnas como quepan. No hace falta entrar en modo edición. Si no hay portapapeles interno se intenta leer el del sistema (TSV).
-- **Fila nueva vacía + `Esc`**: si insertas o duplicas una fila y la abandonas sin escribir nada, `Esc` la descarta y desaparece (solo si sigue completamente vacía).
-- **Deshacer / rehacer**: `Ctrl+Z` deshace y `Ctrl+Y` (o `Ctrl+Shift+Z`) rehace los cambios pendientes (celdas, pegados, insertar/duplicar/eliminar filas, filas vacías descartadas). Historial de hasta 30 pasos en memoria; se limpia al guardar o abrir otro archivo. Mientras editas una celda, `Ctrl+Z` actúa sobre el texto del campo.
-- Las celdas modificadas llevan una **esquinita roja**; las filas nuevas se marcan como cambios pendientes.
-- **Guardar**: botón rojo **Guardar** (aparece cuando hay cambios) o `Ctrl+S`. Escribe el archivo en disco y lo vuelve a indexar sin perder la posición del scroll.
-- Si intentas abrir otro archivo, cambiar el separador o cerrar la ventana con cambios sin guardar, la app pide confirmación.
-- La edición solo está activa en la vista normal (en la vista transpuesta se puede ver, seleccionar y copiar, no editar).
-- Al guardar: sin filas insertadas ni eliminadas, las filas no tocadas se copian byte a byte y solo se regeneran las editadas; si hay filas insertadas, duplicadas o eliminadas se reescribe el archivo en el nuevo orden con el mismo separador y entrecomillado correctos. Se conserva Windows-1252 o UTF-8 (y el BOM si lo había). Los archivos UTF-16 se guardan como UTF-8.
+## What it does
 
-## Vista transpuesta
+- Opens CSV, TSV and similar files by drag and drop, with `Ctrl+O`, from the **Open CSV** button, or by passing the path as an argument (`CSVista.exe data.csv`).
+- Indexes the file once and parses only the rows that fit on screen.
+- Virtualized scrolling: only the visible rows are in the DOM.
+- Automatically detects the delimiter (`,`, `;`, tab, `|`) and lets you change it manually.
+- Encodings: UTF-8 (with or without BOM), UTF-16 LE/BE with BOM, and Windows-1252 as a fallback.
+- Handles quotes, escaped quotes (`""`), line breaks inside fields, CRLF/LF/CR line endings, blank lines and irregular rows.
+- Numeric columns are right-aligned in a monospaced font; everything else uses a sans-serif font.
+- Resize columns by dragging their border; double-click a border to fit one column; use **Fit columns** to fit them all.
+- Keyboard navigation (`↑ ↓ ← →`, `Home`, `End`, `Page Up`, `Page Down`, `Ctrl+Home`, `Ctrl+End`).
+- **Copy without editing**: select a cell (or a range, or a whole row) and press `Ctrl+C`; or right-click → **Copy value** / **Copy row**. This never enters edit mode.
+- **Spreadsheet-style selection**: click a cell, drag, or use `Shift+Arrows` / `Shift+click` to select rectangular ranges; click a **row number** (and drag or `Shift+click` for multiple rows) to select entire rows. `Ctrl+Down/Up` jumps to the end/start of the table, and `Ctrl+Left/Right` jumps to the ends of the row.
+- **Transposed view** (**Transpose** button or `Ctrl+T`): swaps rows and columns. Each original column becomes a row (`Field | Row 1 | Row 2 | …`), which is ideal for wide files with few rows. If the file is a single record, each value is shown as a row in a single column. Available for up to 200 data rows.
+- **Language**: English and Spanish UI, switchable from the flag buttons on the start screen or from the app menu (right-click the CSVista logo while a file is open → **Options → Change language**). The choice is remembered on your device.
+- No cloud and no telemetry: everything happens on your machine, and the file is written only when you press **Save**.
 
-![Vista transpuesta](docs/transpuesto.png)
+## Edit, insert, duplicate and delete rows
 
-Con **Transponer** (`Ctrl+T`) las columnas se muestran como filas: `Campo` contiene el nombre de cada columna original y `Fila 1`, `Fila 2`… los valores. Si el archivo es un único registro (como el de la captura, una sola fila con 208 campos), cada valor aparece en una fila bajo la columna `Valor`, sin scroll lateral.
+![Row context menu](docs/edicion.png)
 
-## Rendimiento
+- **Edit a cell**: double-click it (or press `Enter` / `F2` with the cell selected), type the value, then `Enter` to confirm or `Esc` to cancel. `Tab` confirms and moves to the next column.
+- **Insert anywhere**: right-click a cell or a **row number** → **Insert row above** or **Insert row below** (opens the first cell of the new row for typing right away).
+- **Duplicate a row**: right-click → **Duplicate row** (copies it just below with its current values, including unsaved changes).
+- **Delete rows**: with one row (or several via `Shift+click`/drag on the row numbers) selected, press `Delete`/`Backspace`; or right-click → **Delete row**. With a cell selection, `Delete`/`Backspace` **clears the contents** of the selected cells.
+- **Copy and paste inside the app**: `Ctrl+C` copies the selection (cell, range or rows) to the clipboard as TSV text and also to an internal clipboard; `Ctrl+V` pastes into the active cell, replacing its value, and if you copied a range, fills as many rows/columns as fit. No need to enter edit mode. If there is no internal clipboard, it tries to read the system clipboard (TSV).
+- **New empty row + `Esc`**: if you insert or duplicate a row and leave it without typing anything, `Esc` discards it and it disappears (only if it is still completely empty).
+- **Undo / redo**: `Ctrl+Z` undoes and `Ctrl+Y` (or `Ctrl+Shift+Z`) redoes pending changes (cells, pastes, inserting/duplicating/deleting rows, discarded empty rows). History holds up to 30 steps in memory; it is cleared when you save or open another file. While editing a cell, `Ctrl+Z` acts on the field's text.
+- Modified cells get a **small red corner**; new rows are marked as pending changes.
+- **Save**: red **Save** button (appears when there are changes) or `Ctrl+S`. Writes the file to disk and re-indexes it without losing the scroll position.
+- If you try to open another file, change the delimiter or close the window with unsaved changes, the app asks for confirmation.
+- Editing is only active in the normal view (in the transposed view you can view, select and copy, but not edit).
+- On save: with no inserted or deleted rows, untouched rows are copied byte for byte and only edited rows are regenerated; if rows have been inserted, duplicated or deleted, the whole file is rewritten in the new order with the same delimiter and correct quoting. Windows-1252 or UTF-8 is preserved (along with the BOM if there was one). UTF-16 files are saved as UTF-8.
 
-Medido en este equipo (12 hilos, 32 GB de RAM, Windows 11) con un CSV de **1.000.000 de filas × 8 columnas (81 MiB)**:
+## Transposed view
 
-| Operación | Tiempo |
+![Transposed view](docs/transpuesto.png)
+
+With **Transpose** (`Ctrl+T`), columns are shown as rows: `Field` holds the name of each original column and `Row 1`, `Row 2`… hold the values. If the file is a single record (like the one in the screenshot, a single row with 208 fields), each value appears as a row under the `Value` column, with no horizontal scrolling.
+
+## Performance
+
+Measured on a machine with 12 threads, 32 GB RAM and Windows 11, using a CSV with **1,000,000 rows × 8 columns (81 MiB)**:
+
+| Operation | Time |
 |---|---|
-| Indexar el archivo completo | **59 ms** (mediana; mín. 54 ms) |
-| Analizar 100 filas | **0,07 ms** |
-| Abrir el archivo en la app (mapear, detectar y indexar) | **~90 ms** (medido en la barra inferior) |
+| Index the whole file | **59 ms** (median; min 54 ms) |
+| Parse 100 rows | **0.07 ms** |
+| Open the file in the app (map, detect and index) | **~90 ms** (measured in the status bar) |
 
-Archivos de hasta 1.000.000 de filas se desplazan de forma continua. Por encima de eso, el scroll se asigna proporcionalmente para que el último registro siga siendo alcanzable (Chromium limita la altura de un elemento a ~33,5 millones de píxeles).
+Files of up to 1,000,000 rows scroll smoothly. Above that, scrolling is assigned proportionally so the last record remains reachable (Chromium limits an element's height to about 33.5 million pixels).
 
-## Cómo está optimizado
+## How it's optimized
 
-- **`memmap2`**: el archivo no se carga ni se copia; se recorre directamente desde el sistema operativo.
-- **Índice de offsets**: una pasada con `memchr` (SIMD) guarda solo el offset de inicio de cada registro (8 bytes por fila). Las filas nunca se analizan por adelantado.
-- **Lectura perezosa**: el frontend pide ventanas de filas (`get_rows`, o `get_transposed` en la vista transpuesta) y el backend parsea únicamente esas filas.
-- **Virtualización propia**: filas de altura fija, solo lo visible (+ margen) está en el DOM, sin librerías de tablas. Las filas están memorizadas (`React.memo`), así que al desplazarse solo se montan las nuevas.
-- **Edición ligera**: los cambios viven en memoria (mapa de celdas editadas + filas insertadas); al guardar, las filas intactas se copian tal cual, así que el coste es proporcional a lo modificado.
-- **Perfil de release**: `opt-level = 3`, LTO, `codegen-units = 1`, `strip`, `panic = "abort"`.
-- **Fuentes empaquetadas** (IBM Plex Sans/Mono) para que la app sea 100 % offline.
+- **`memmap2`**: the file is neither loaded nor copied; it is read directly through the operating system.
+- **Offset index**: a single pass with `memchr` (SIMD) stores only the start offset of each record (8 bytes per row). Rows are never parsed ahead of time.
+- **Lazy reading**: the frontend requests windows of rows (`get_rows`, or `get_transposed` in the transposed view) and the backend parses only those rows.
+- **Custom virtualization**: fixed-height rows, only the visible ones (+ margin) are in the DOM, no table libraries. Rows are memoized (`React.memo`), so scrolling only mounts new rows.
+- **Lightweight editing**: changes live in memory (a map of edited cells + inserted rows); on save, untouched rows are copied as-is, so the cost is proportional to what was modified.
+- **Release profile**: `opt-level = 3`, LTO, `codegen-units = 1`, `strip`, `panic = "abort"`.
+- **Bundled fonts** (IBM Plex Sans/Mono) so the app is 100% offline.
 
-## Desarrollo
+## Build from source
 
-Requisitos: Rust (MSVC), Node.js 20+, Visual Studio Build Tools con la carga de trabajo **Desarrollo para escritorio con C++** y WebView2 (incluido en Windows 11).
+Prerequisites: Rust (MSVC), Node.js 20+, Visual Studio Build Tools with the **Desktop development with C++** workload, and WebView2 (included in Windows 11).
 
 ```powershell
 npm install
 npm run tauri dev
 ```
 
-Pruebas del núcleo CSV (índice, comillas, codificaciones, detección de separador, serialización):
+Core CSV tests (index, quotes, encodings, delimiter detection, serialization):
 
 ```powershell
 cd src-tauri
 cargo test
 ```
 
-## Compilar el instalador
+Build the release executable and installer:
 
 ```powershell
 npm run tauri build
 ```
 
-Salidas:
+Outputs:
 
-- Ejecutable portable: `src-tauri/target/release/csvista.exe`
-- Instalador NSIS: `src-tauri/target/release/bundle/nsis/CSVista_1.2.1_x64-setup.exe`
+- Portable executable: `src-tauri/target/release/csvista.exe`
+- NSIS installer: `src-tauri/target/release/bundle/nsis/CSVista_x.y.z_x64-setup.exe` (where `x.y.z` is the app version)
 
-El instalador registra la asociación con `.csv` y `.tsv` (rol «Visor») y se instala por usuario, sin permisos de administrador.
+The installer associates `.csv` and `.tsv` files with CSVista (viewer role) and installs per user, without administrator permissions.
 
-## Releases (GitHub)
-
-El workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) compila la app en cada sistema operativo y adjunta los binarios a un **borrador de release**:
-
-| Plataforma | Runner | Destino | Archivos generados |
-|---|---|---|---|
-| Windows x64 | `windows-latest` | `x86_64-pc-windows-msvc` | `CSVista_x.y.z_x64-setup.exe` + `CSVista_x.y.z_portable_x64.zip` |
-| macOS Apple Silicon | `macos-latest` | `aarch64-apple-darwin` | `CSVista_x.y.z_aarch64.dmg` |
-| Linux x64 (.deb) | `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `CSVista_x.y.z_amd64.deb` |
-
-macOS y Linux **no se pueden compilar desde Windows**: necesitan Xcode/SDK de macOS o las librerías de WebKit de Linux. Por eso la compilación cruzada se hace en GitHub Actions (gratis en repos privados con cuota mensual; los minutos de macOS cuentan ×10 y los de Windows ×2). Windows de 32 bits no se distribuye.
-
-### Publicar una versión (automático)
-
-1. Sube la versión en los tres sitios: `package.json`, `src-tauri/Cargo.toml` y `src-tauri/tauri.conf.json` (y actualiza el lock con `npm install --package-lock-only`).
-2. Crea y empuja el tag:
-   ```powershell
-   git tag v1.1.1
-   git push origin v1.1.1
-   ```
-3. El workflow se dispara solo. Cuando terminen los 3 trabajos, ve a **Releases → borrador `v1.1.1`**, revisa los archivos y pulsa **Publish release** (o `gh release edit v1.1.1 --draft=false`).
-
-También se puede lanzar a mano desde **Actions → Release → Run workflow** (sin tag, usa la versión de `tauri.conf.json`).
-
-### Publicar una versión (manual)
-
-Sin CI, cada binario solo se puede generar en su sistema operativo:
-
-```powershell
-# En Windows
-npm ci
-npm run tauri build
-# → src-tauri/target/release/bundle/nsis/CSVista_x.y.z_x64-setup.exe
-# → src-tauri/target/release/csvista.exe (portable)
-```
-
-```bash
-# En macOS (Apple Silicon)
-npm ci && npm run tauri build -- --bundles app,dmg
-# En Linux (Ubuntu/Pop!_OS):
-sudo apt install libwebkit2gtk-4.1-dev build-essential libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-npm ci && npm run tauri build -- --bundles deb
-```
-
-Después, con [GitHub CLI](https://cli.github.com/):
-
-```powershell
-gh release create v1.1.1 --title "CSVista v1.1.1" --notes "Novedades…" `
-  CSVista_1.1.1_x64-setup.exe CSVista_1.1.1_portable_x64.zip ...
-# Añade --draft para revisarlo antes de publicar; para adjuntar más tarde:
-gh release upload v1.1.1 archivo-extra.zip
-```
-
-O desde la web: **Releases → Draft a new release → elige/crea el tag → arrastra los archivos → Publish release**.
-
-## Estructura
+## Project structure
 
 ```
 csv-viewer/
-├─ src/                     Frontend React + TypeScript
-│  ├─ App.tsx               Barra, estado, atajos, menú contextual, confirmaciones
-│  ├─ TableView.tsx         Tabla virtualizada, selección de celdas/filas/rangos, edición, copiar/pegar
-│  ├─ lib/format.ts         Formato es-ES, anchos de columna, detección de numéricos
-│  ├─ lib/clipboard.ts      Portapapeles interno y conversión TSV
-│  └─ styles.css            Tema «hoja contable» (papel verde, tinta, lápiz rojo)
+├─ src/                     React + TypeScript frontend
+│  ├─ App.tsx               Toolbar, state, shortcuts, context menu, confirmations
+│  ├─ TableView.tsx         Virtualized table, cell/row/range selection, editing, copy/paste
+│  ├─ i18n.ts               English/Spanish translations and language persistence
+│  ├─ lib/format.ts         Locale-aware number formatting, column widths, numeric detection
+│  ├─ lib/clipboard.ts      Internal clipboard and TSV conversion
+│  └─ styles.css            "Account book" theme (green paper, ink, red pencil)
 ├─ src-tauri/
-│  ├─ src/csvcore.rs        Núcleo: index(), parse_record(), write_record(), sniff_delimiter(), tests
-│  ├─ src/lib.rs            Comandos Tauri: open_file, get_rows, get_transposed, insert_row,
+│  ├─ src/csvcore.rs        Core: index(), parse_record(), write_record(), sniff_delimiter(), tests
+│  ├─ src/lib.rs            Tauri commands: open_file, get_rows, get_transposed, insert_row,
 │  │                        duplicate_row, delete_rows, discard_empty_inserted_row, set_cell,
-│  │                        set_cells, save_file, startup_path
-│  ├─ tauri.conf.json       Ventana, CSP, iconos, asociaciones de archivo
-│  └─ capabilities/         Permisos (diálogo de apertura/confirmación, destruir ventana)
-└─ samples/                 Archivos de ejemplo (ventas, inventario cp1252, UTF-16, comillas)
+│  │                        set_cells, save_file, undo, redo, startup_path
+│  ├─ tauri.conf.json       Window, CSP, icons, file associations
+│  └─ capabilities/         Permissions (open/confirm dialog, destroy window)
+└─ samples/                 Sample files (sales, Windows-1252 inventory, UTF-16 TSV, quoted fields)
 ```
 
-## Limitaciones conocidas
+## Known limitations
 
-- Windows de 64 bits únicamente (el workflow también compila macOS Apple Silicon y Linux .deb; no se han probado en ejecución aquí).
-- Edición mínima: no se pueden añadir, borrar ni editar columnas, ni editar la cabecera.
-- En la vista transpuesta no se edita ni se eliminan filas (sí se selecciona y copia); insertar, duplicar y eliminar solo están disponibles en la vista normal.
-- La vista transpuesta está limitada a archivos con **hasta 200 filas de datos** (el botón se desactiva en archivos más largos) y no virtualiza en horizontal; en ella no se edita.
-- Al guardar con filas insertadas se reescribe el archivo completo con el formato normalizado (mismo separador, comillas solo cuando hacen falta y el mismo tipo de salto de línea predominante).
-- Si el archivo se modifica fuera de CSVista mientras está abierto, la app puede mostrar una instantánea inconsistente; vuelve a abrirlo.
-- Los archivos de más de un millón de filas se desplazan en saltos proporcionales (una fila por tick) en lugar de píxel a píxel.
-- No es una hoja de cálculo: sin fórmulas, filtros, ordenación ni exportación.
+- 64-bit only; 32-bit Windows is not distributed. Windows 10/11 x64 is the primary supported and tested platform; the Linux `.deb` package has not been runtime-tested.
+- Minimal editing: columns cannot be added, deleted or edited, and the header cannot be edited.
+- In the transposed view you cannot edit or delete rows (selection and copy work); inserting, duplicating and deleting rows are only available in the normal view.
+- The transposed view is limited to files with **up to 200 data rows** (the button is disabled for longer files) and does not virtualize horizontally; editing is disabled there.
+- Saving with inserted rows rewrites the entire file in normalized form (same delimiter, quotes only where needed, and the same predominant line ending).
+- If the file is modified outside CSVista while it is open, the app may show an inconsistent snapshot; reopen it.
+- Files with more than one million rows scroll in proportional steps (one row per tick) instead of pixel by pixel.
+- Not a spreadsheet: no formulas, filters, sorting or export.
 
-## Licencia
+## License
 
-**MIT + Commons Clause v1.0** (source-available; no es «open source» según OSI). Texto completo en [`LICENSE.md`](LICENSE.md).
+**MIT + Commons Clause v1.0** (source-available; not "open source" according to the OSI). Full text in [`LICENSE.md`](LICENSE.md).
 
-En resumen (el texto de `LICENSE.md` manda):
+In short (the text of `LICENSE.md` prevails):
 
-- **Puedes** usar, copiar, modificar, fusionar, publicar, distribuir y sublicenciar CSVista, también **en el trabajo y en empresas con ánimo de lucro**, con fines comerciales o no.
-- **No puedes vender CSVista** ni cobrar a terceros por un producto o servicio cuyo valor derive entera o sustancialmente de su funcionalidad (copias pagadas, hosting/SaaS, consultoría o soporte sobre él). Sí puedes integrarlo en un producto más amplio que aporte valor propio.
-- **Debes** conservar en todas las copias o porciones sustanciales el aviso de copyright y la licencia completos (MIT + el aviso de Commons Clause). No hace falta mostrar crédito en la interfaz.
-- Se concede el derecho a sublicenciar bajo estos mismos términos y no hay obligación de compartir las modificaciones (sin copyleft). Sin garantía ni responsabilidad.
+- **You may** use, copy, modify, merge, publish, distribute and sublicense CSVista, including at work and in for-profit companies, for commercial or non-commercial purposes.
+- **You may not** sell CSVista or charge third parties for a product or service whose value derives entirely or substantially from its functionality (paid copies, hosting/SaaS, consulting or support on it). You may integrate it into a larger product that provides its own value.
+- **You must** keep the copyright notice and the complete license (MIT + the Commons Clause notice) in all copies or substantial portions. No credit in the UI is required.
+- The right to sublicense under these same terms is granted, and there is no obligation to share modifications (no copyleft). No warranty or liability.
 
-¿Quieres venderlo o tienes dudas de si tu producto encaja? Abre un issue o contacta con [@rojolelo](https://github.com/rojolelo).
+Want to sell it or unsure whether your product fits? Open an issue or contact [@rojolelo](https://github.com/rojolelo).

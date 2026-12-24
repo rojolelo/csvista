@@ -109,3 +109,66 @@ export function IconDrop({ size = 40 }: IconProps) {
     </svg>
   );
 }
+
+export function IconChevronRight({ size = 14 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <path d="M6.2 3.6 10.6 8l-4.4 4.4" />
+    </svg>
+  );
+}
+
+export function IconCheck({ size = 14 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke} strokeWidth={1.8}>
+      <path d="M3.4 8.4 6.6 11.5 12.6 4.8" />
+    </svg>
+  );
+}
+
+export function IconGlobe({ size = 15 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
+      <circle cx="8" cy="8" r="5.7" />
+      <ellipse cx="8" cy="8" rx="2.6" ry="5.7" />
+      <path d="M2.5 8h11" />
+    </svg>
+  );
+}
+
+/* Banderas dibujadas en SVG (los emoji de bandera no se renderizan en Windows). */
+
+export function FlagES({ size = 20 }: IconProps) {
+  return (
+    <svg
+      className="flag"
+      width={size}
+      height={Math.round(size * 0.7)}
+      viewBox="0 0 20 14"
+      aria-hidden="true"
+    >
+      <rect width="20" height="14" fill="#AA151B" />
+      <rect y="3.5" width="20" height="7" fill="#F1BF00" />
+      <rect x="5.2" y="5.2" width="2.6" height="3.6" rx="0.5" fill="#AA151B" opacity="0.9" />
+      <rect x="5.9" y="5.9" width="1.2" height="2.2" rx="0.25" fill="#F1BF00" />
+    </svg>
+  );
+}
+
+export function FlagEN({ size = 20 }: IconProps) {
+  return (
+    <svg
+      className="flag"
+      width={size}
+      height={Math.round(size * 0.7)}
+      viewBox="0 0 20 14"
+      aria-hidden="true"
+    >
+      <rect width="20" height="14" fill="#1F3A75" />
+      <path d="M0 0 20 14M20 0 0 14" stroke="#FFFFFF" strokeWidth="2.8" />
+      <path d="M0 0 20 14M20 0 0 14" stroke="#C8102E" strokeWidth="1" />
+      <path d="M10 0v14M0 7h20" stroke="#FFFFFF" strokeWidth="4.4" />
+      <path d="M10 0v14M0 7h20" stroke="#C8102E" strokeWidth="2.4" />
+    </svg>
+  );
+}

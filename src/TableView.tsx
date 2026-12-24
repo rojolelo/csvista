@@ -7,6 +7,7 @@ import type {
 import { invoke } from "@tauri-apps/api/core";
 import type { CellChange, RowWindow, Selection, ViewMode } from "./types";
 import { fmtInt } from "./lib/format";
+import { errText, type Lang, type Strings } from "./i18n";
 import {
   getInternalClipboard,
   matrixToTsv,
@@ -57,6 +58,9 @@ interface Props {
   reloadToken: number;
   /** Al cambiar `nonce`, desplaza hasta `row` y (si `edit`) edita su primera celda. */
   reveal: { row: number; nonce: number; edit: boolean };
+  /** Idioma activo (para dar formato a números) y sus traducciones. */
+  lang: Lang;
+  t: Strings;
   onSelect: (s: Selection | null) => void;
   onCellsEdited: (changes: { row: number; col: number; edited: boolean }[]) => void;
   /** Clic derecho sobre una celda: (fila, columna, x, y) en coordenadas de pantalla. */
@@ -112,6 +116,7 @@ interface RowViewProps {
   /** Columna en edición en esta fila, o -1. */
   editingCol: number;
   editValue: string;
+  editAriaLabel: string;
   editInputRef: RefObject<HTMLInputElement | null>;
   /** Rango de columnas resaltado en esta fila (selFrom > selTo = ninguno). */
   selFrom: number;
@@ -149,6 +154,7 @@ const RowView = memo(function RowView({
   editedCols,
   editingCol,
   editValue,
+  editAriaLabel,
   editInputRef,
   selFrom,
   selTo,
@@ -233,7 +239,7 @@ const RowView = memo(function RowView({
                 onBlur={onEditBlur}
                 spellCheck={false}
                 autoComplete="off"
-                aria-label="Editar valor"
+                aria-label={editAriaLabel}
               />
             ) : (
               <span className="cell-text">{value}</span>
@@ -268,6 +274,8 @@ export default function TableView({
   editedRows,
   reloadToken,
   reveal,
+  lang,
+  t,
   onSelect,
   onCellsEdited,
   onCellMenu,
@@ -292,6 +300,10 @@ export default function TableView({
   // Espejos para callbacks estables (las filas memorizadas no se re-renderizan).
   const selectionRef = useRef<Selection | null>(selection);
   selectionRef.current = selection;
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const tRef = useRef(t);
+  tRef.current = t;
 
   // ---- Edición de celdas ----
   const [editing, setEditing] = useState<EditState | null>(null);
@@ -388,7 +400,7 @@ export default function TableView({
         dataRef.current = w;
         setData(w);
       })
-      .catch((e) => onToast(String(e), "err"));
+      .catch((e) => onToast(errText(e, tRef.current.loadRowsError, langRef.current), "err"));
   }, [firstVis, lastVis, rows, viewH, onToast, fetchCmd, reloadToken]);
 
   useEffect(() => {
@@ -514,7 +526,7 @@ export default function TableView({
         applyLocalCells([{ row, col, value }]);
         onCellsEdited([{ row, col, edited: isEdited }]);
       } catch (err) {
-        onToast(typeof err === "string" ? err : "No se pudo guardar el cambio", "err");
+        onToast(errText(err, tRef.current.saveCellError, langRef.current), "err");
       }
     },
     [applyLocalCells, onCellsEdited, onToast],
@@ -710,20 +722,21 @@ export default function TableView({
       }
       setInternalClipboard(matrix);
       await writeClipboardText(matrixToTsv(matrix));
+      const tr = tRef.current;
       if (matrix.length === 1 && width === 1) {
         const v = matrix[0][0];
-        if (v.length === 0) onToast("Celda vacía copiada");
-        else if (v.length > 42) onToast("Celda copiada");
-        else onToast(`Copiado: «${v}»`);
+        if (v.length === 0) onToast(tr.emptyCellCopied);
+        else if (v.length > 42) onToast(tr.cellCopied);
+        else onToast(tr.copiedValue(v));
       } else if (sel.kind === "row" && matrix.length === 1) {
-        onToast("Fila copiada");
+        onToast(tr.rowCopied);
       } else if (sel.kind === "row") {
-        onToast(`Copiadas ${matrix.length} filas`);
+        onToast(tr.rowsCopied(fmtInt(matrix.length, langRef.current)));
       } else {
-        onToast(`Copiado: ${matrix.length}×${width} celdas`);
+        onToast(tr.copiedCells(String(matrix.length), String(width)));
       }
     } catch {
-      onToast("No se pudo copiar al portapapeles", "err");
+      onToast(tRef.current.copyError, "err");
     }
   }, [rows, cols, fetchRowRange, onToast]);
 
@@ -737,7 +750,7 @@ export default function TableView({
       if (txt) matrix = parseTsv(txt);
     }
     if (!matrix || matrix.length === 0) {
-      onToast("No hay nada que pegar");
+      onToast(tRef.current.nothingToPaste);
       return;
     }
     const startRow = clamp(sel.focusRow, 0, rows - 1);
@@ -748,7 +761,7 @@ export default function TableView({
     const w = Math.min(width, cols - startCol);
     if (h <= 0 || w <= 0) return;
     if (h * w > 20000) {
-      onToast("Rango demasiado grande para pegar", "err");
+      onToast(tRef.current.pasteTooLarge, "err");
       return;
     }
     const changes: CellChange[] = [];
@@ -770,9 +783,10 @@ export default function TableView({
         focusCol: startCol + w - 1,
         kind: "cell",
       });
-      onToast(h === 1 && w === 1 ? "Valor pegado" : `Pegado: ${h}×${w} celdas`);
+      const tr = tRef.current;
+      onToast(h === 1 && w === 1 ? tr.valuePasted : tr.pastedCells(String(h), String(w)));
     } catch (err) {
-      onToast(typeof err === "string" ? err : "No se pudo pegar", "err");
+      onToast(errText(err, tRef.current.pasteError, langRef.current), "err");
     }
   }, [canEdit, rows, cols, applyLocalCells, onCellsEdited, onSelect, onToast]);
 
@@ -783,7 +797,7 @@ export default function TableView({
     const { r0, r1, c0, c1 } = rectOf(sel, rows, cols);
     const count = (r1 - r0 + 1) * (c1 - c0 + 1);
     if (count > 20000) {
-      onToast("Selección demasiado grande para vaciar", "err");
+      onToast(tRef.current.clearTooLarge, "err");
       return;
     }
     const changes: CellChange[] = [];
@@ -796,9 +810,10 @@ export default function TableView({
       onCellsEdited(
         changes.map((ch, i) => ({ row: ch.row, col: ch.col, edited: flags[i] ?? false })),
       );
-      onToast(count === 1 ? "Celda vaciada" : `${count} celdas vaciadas`);
+      const tr = tRef.current;
+      onToast(count === 1 ? tr.cellCleared : tr.cellsCleared(fmtInt(count, langRef.current)));
     } catch (err) {
-      onToast(typeof err === "string" ? err : "No se pudo borrar el contenido", "err");
+      onToast(errText(err, tRef.current.clearError, langRef.current), "err");
     }
   }, [canEdit, rows, cols, applyLocalCells, onCellsEdited, onToast]);
 
@@ -1018,7 +1033,7 @@ export default function TableView({
       className="sheet"
       tabIndex={0}
       role="grid"
-      aria-label={`Contenido de ${name}`}
+      aria-label={t.contentsOf(name)}
       aria-multiselectable="true"
       aria-rowcount={rows + 1}
       aria-colcount={cols + 1}
@@ -1041,7 +1056,7 @@ export default function TableView({
                 className="hresize"
                 role="separator"
                 aria-orientation="vertical"
-                aria-label={`Cambiar ancho de ${label}`}
+                aria-label={t.resizeColumn(label)}
                 onPointerDown={startResize(c)}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
@@ -1086,12 +1101,13 @@ export default function TableView({
                 top={top}
                 width={totalWidth}
                 gutterW={gutterW}
-                gutterLabel={fmtInt(r + 1)}
+                gutterLabel={fmtInt(r + 1, lang)}
                 widths={widths}
                 numericCols={numericCols}
                 editedCols={editedRows.get(r) ?? null}
                 editingCol={isEditingRow ? editing.col : -1}
                 editValue={isEditingRow ? editing.value : ""}
+                editAriaLabel={t.editValue}
                 editInputRef={editInputRef}
                 selFrom={selFrom}
                 selTo={selTo}
@@ -1110,9 +1126,7 @@ export default function TableView({
               />
             );
           })}
-          {rows === 0 && (
-            <div className="no-rows">Este archivo solo tiene cabecera: no hay filas de datos.</div>
-          )}
+          {rows === 0 && <div className="no-rows">{t.noRows}</div>}
         </div>
       </div>
     </div>

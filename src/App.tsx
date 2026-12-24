@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import TableView from "./TableView";
 import {
+  FlagEN,
+  FlagES,
+  IconCheck,
+  IconChevronRight,
   IconColumns,
   IconCopy,
   IconDrop,
   IconFile,
   IconFolder,
+  IconGlobe,
   IconPlus,
   IconSave,
   IconTranspose,
@@ -17,16 +23,26 @@ import {
   LogoMark,
 } from "./icons";
 import {
-  DELIM_OPTIONS,
   computeWidths,
   detectNumericColumns,
   delimName,
+  delimOptions,
   delimSymbol,
   fmtBytes,
   fmtInt,
   fmtMs,
   gutterWidth,
 } from "./lib/format";
+import {
+  LANG_NAMES,
+  LANGS,
+  TRANSLATIONS,
+  errText,
+  loadLang,
+  saveLang,
+  type Lang,
+  type Strings,
+} from "./i18n";
 import { matrixToTsv, setInternalClipboard, writeClipboardText } from "./lib/clipboard";
 import type {
   DeleteResult,
@@ -68,6 +84,20 @@ interface RowMenuState {
   y: number;
 }
 
+interface LogoMenuState {
+  x: number;
+  y: number;
+  subOpen: boolean;
+  subLeft: boolean;
+  subUp: boolean;
+}
+
+/** Medidas aproximadas del menú del logotipo y su submenú para no salirse de la ventana. */
+const LOGO_MENU_W = 224;
+const LOGO_MENU_H = 210;
+const SUBMENU_W = 196;
+const SUBMENU_H = 120;
+
 /** Filas insertadas / eliminadas en memoria (aún sin guardar). */
 interface RowOps {
   inserted: number;
@@ -83,12 +113,18 @@ function canTranspose(totalRows: number): boolean {
  * - con filas de datos: `Campo | Fila 1 | Fila 2 | ...`
  * - si el archivo es un único registro: `Valor`
  */
-function viewHeader(m: FileMeta, mode: ViewMode, totalRows: number): string[] {
+function viewHeader(
+  m: FileMeta,
+  mode: ViewMode,
+  totalRows: number,
+  t: Strings,
+  lang: Lang,
+): string[] {
   if (mode === "normal") return m.header;
-  if (totalRows === 0) return ["Valor"];
+  if (totalRows === 0) return [t.valueColumn];
   const h: string[] = new Array(totalRows + 1);
-  h[0] = "Campo";
-  for (let r = 0; r < totalRows; r++) h[r + 1] = `Fila ${fmtInt(r + 1)}`;
+  h[0] = t.fieldColumn;
+  for (let r = 0; r < totalRows; r++) h[r + 1] = t.rowHeader(fmtInt(r + 1, lang));
   return h;
 }
 
@@ -130,6 +166,15 @@ export default function App() {
   const [reveal, setReveal] = useState({ row: -1, nonce: 0, edit: true });
   /** Menú contextual de una celda o del número de fila. */
   const [rowMenu, setRowMenu] = useState<RowMenuState | null>(null);
+  /** Idioma de la interfaz y traducciones activas. */
+  const [lang, setLang] = useState<Lang>(loadLang);
+  const t = TRANSLATIONS[lang];
+  /** Menú contextual del logotipo (solo con un archivo abierto). */
+  const [logoMenu, setLogoMenu] = useState<LogoMenuState | null>(null);
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const sampleRef = useRef<RowWindow>({ start: 0, rows: [] });
   const metaRef = useRef<FileMeta | null>(null);
@@ -172,10 +217,18 @@ export default function App() {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
+  // Idioma: reflejarlo en <html lang> y persistirlo en localStorage.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    saveLang(lang);
+  }, [lang]);
+
+  const changeLang = useCallback((next: Lang) => setLang(next), []);
+
   /** Prepara la tabla (normal o transpuesta) para un archivo ya indexado. */
   const applyView = useCallback(async (m: FileMeta, mode: ViewMode) => {
     const totalRows = m.rows + opsRef.current.inserted - opsRef.current.deleted;
-    const hv = viewHeader(m, mode, totalRows);
+    const hv = viewHeader(m, mode, totalRows, tRef.current, langRef.current);
     const d = viewDims(m, mode, totalRows);
     const cmd = mode === "transposed" ? "get_transposed" : "get_rows";
     const sample: RowWindow =
@@ -197,14 +250,29 @@ export default function App() {
     setFileKey((k) => k + 1);
   }, []);
 
+  // Al cambiar de idioma, regenerar las cabeceras de la vista transpuesta
+  // («Campo», «Fila N») y sus anchos para que no queden en el idioma anterior.
+  useEffect(() => {
+    const m = metaRef.current;
+    if (!m || viewRef.current !== "transposed") return;
+    const totalRows = m.rows + opsRef.current.inserted - opsRef.current.deleted;
+    const hv = viewHeader(m, "transposed", totalRows, TRANSLATIONS[lang], lang);
+    headerRef.current = hv;
+    setHeader(hv);
+    setWidths(viewWidths(hv, sampleRef.current.rows, colsRef.current, "transposed"));
+  }, [lang]);
+
   const confirmDiscard = useCallback(async (): Promise<boolean> => {
     const n = editedRef.current.size + opsRef.current.inserted + opsRef.current.deleted;
     if (n === 0) return true;
+    const tr = tRef.current;
     try {
-      return await ask(
-        `Tienes ${n} ${n === 1 ? "cambio" : "cambios"} sin guardar. ¿Descartarlos?`,
-        { title: "CSVista", kind: "warning", okLabel: "Descartar", cancelLabel: "Cancelar" },
-      );
+      return await ask(tr.discardConfirm(n), {
+        title: "CSVista",
+        kind: "warning",
+        okLabel: tr.discardOk,
+        cancelLabel: tr.cancel,
+      });
     } catch {
       return false;
     }
@@ -245,10 +313,9 @@ export default function App() {
       setOps(opsRef.current);
       setReloadToken((t) => t + 1);
       setError(null);
-      pushToast("Cambios guardados");
+      pushToast(tRef.current.saved);
     } catch (err) {
-      const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
-      pushToast(msg, "err");
+      pushToast(errText(err, tRef.current.saveError, langRef.current), "err");
     } finally {
       setLoading(false);
     }
@@ -291,8 +358,7 @@ export default function App() {
         setReveal((r) => ({ row: index, nonce: r.nonce + 1, edit: true }));
         setRowMenu(null);
       } catch (err) {
-        const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
-        pushToast(msg, "err");
+        pushToast(errText(err, tRef.current.rowActionError, langRef.current), "err");
       }
     },
     [pushToast, shiftEditedFrom],
@@ -314,8 +380,7 @@ export default function App() {
         setReveal((r) => ({ row: newRow, nonce: r.nonce + 1, edit: false }));
         setRowMenu(null);
       } catch (err) {
-        const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
-        pushToast(msg, "err");
+        pushToast(errText(err, tRef.current.rowActionError, langRef.current), "err");
       }
     },
     [pushToast, shiftEditedFrom],
@@ -357,8 +422,7 @@ export default function App() {
         setReloadToken((t) => t + 1);
         setRowMenu(null);
       } catch (err) {
-        const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
-        pushToast(msg, "err");
+        pushToast(errText(err, tRef.current.rowActionError, langRef.current), "err");
       }
     },
     [pushToast, updateEdited],
@@ -408,12 +472,14 @@ export default function App() {
       x: Math.max(8, Math.min(x, window.innerWidth - 244)),
       y: Math.max(8, Math.min(y, window.innerHeight - 268)),
     };
+    setLogoMenu(null);
     setRowMenu({ kind: "cell", row, col, x: p.x, y: p.y });
   }, []);
 
   const openRowMenu = useCallback((row: number, x: number, y: number) => {
     if (viewRef.current !== "normal") return;
     setSelection({ anchorRow: row, anchorCol: 0, focusRow: row, focusCol: 0, kind: "row" });
+    setLogoMenu(null);
     setRowMenu({
       kind: "row",
       row,
@@ -426,25 +492,26 @@ export default function App() {
   /** Copia al portapapeles (interno + sistema) desde el menú contextual. */
   const copyFromMenu = useCallback(
     async (kind: "cell" | "row", row: number, col: number) => {
+      const tr = tRef.current;
       try {
         if (kind === "row") {
           const w = await invoke<RowWindow>("get_rows", { start: row, count: 1 });
           const vals = w.rows[0] ?? [];
           setInternalClipboard([vals]);
           await writeClipboardText(matrixToTsv([vals]));
-          pushToast("Fila copiada");
+          pushToast(tr.rowCopied);
         } else {
           const cmd = viewRef.current === "transposed" ? "get_transposed" : "get_rows";
           const w = await invoke<RowWindow>(cmd, { start: row, count: 1 });
           const value = w.rows[0]?.[col] ?? "";
           setInternalClipboard([[value]]);
           await writeClipboardText(value);
-          if (value.length === 0) pushToast("Celda vacía copiada");
-          else if (value.length > 42) pushToast("Celda copiada");
-          else pushToast(`Copiado: «${value}»`);
+          if (value.length === 0) pushToast(tr.emptyCellCopied);
+          else if (value.length > 42) pushToast(tr.cellCopied);
+          else pushToast(tr.copiedValue(value));
         }
       } catch {
-        pushToast("No se pudo copiar al portapapeles", "err");
+        pushToast(tr.copyError, "err");
       }
     },
     [pushToast],
@@ -469,6 +536,38 @@ export default function App() {
     };
   }, [rowMenu]);
 
+  /** Clic derecho en el logotipo: abre el menú de la aplicación si hay archivo abierto. */
+  const openLogoMenu = useCallback((e: ReactMouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!metaRef.current) return;
+    setRowMenu(null);
+    const x = Math.max(8, Math.min(e.clientX, window.innerWidth - LOGO_MENU_W - 8));
+    const y = Math.max(8, Math.min(e.clientY, window.innerHeight - LOGO_MENU_H - 8));
+    const subLeft = x + LOGO_MENU_W + SUBMENU_W + 8 > window.innerWidth;
+    const subUp = y + 74 + SUBMENU_H + 8 > window.innerHeight;
+    setLogoMenu({ x, y, subOpen: false, subLeft, subUp });
+  }, []);
+
+  // Cerrar el menú del logotipo al hacer clic fuera, con Escape o al perder el foco.
+  useEffect(() => {
+    if (!logoMenu) return;
+    const close = () => setLogoMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLogoMenu(null);
+    };
+    window.addEventListener("mousedown", close);
+    window.addEventListener("blur", close);
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [logoMenu]);
+
   const openPath = useCallback(
     async (path: string, delim: string | null) => {
       setLoading(true);
@@ -485,7 +584,7 @@ export default function App() {
         updateEdited(() => new Set<string>());
         setError(null);
       } catch (err) {
-        const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
+        const msg = errText(err, tRef.current.openError, langRef.current);
         setError(msg);
         pushToast(msg, "err");
       } finally {
@@ -505,8 +604,7 @@ export default function App() {
     try {
       await applyView(m, next);
     } catch (err) {
-      const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
-      pushToast(msg, "err");
+      pushToast(errText(err, tRef.current.transposeError, langRef.current), "err");
     } finally {
       setLoading(false);
     }
@@ -515,13 +613,17 @@ export default function App() {
   const pickFile = useCallback(async () => {
     if (!(await confirmDiscard())) return;
     try {
-      const picked = await open({ multiple: false, directory: false, title: "Abrir CSV" });
+      const picked = await open({
+        multiple: false,
+        directory: false,
+        title: tRef.current.openDialogTitle,
+      });
       if (typeof picked === "string" && picked.length > 0) {
         setDelimChoice("");
         void openPath(picked, null);
       }
     } catch (err) {
-      pushToast(String(err), "err");
+      pushToast(errText(err, tRef.current.openDialogError, langRef.current), "err");
     }
   }, [confirmDiscard, openPath, pushToast]);
 
@@ -594,7 +696,7 @@ export default function App() {
     try {
       const res = await invoke<HistoryResult>("undo");
       if (!res.changed) {
-        pushToast("Nada que deshacer");
+        pushToast(tRef.current.undoEmpty);
         return;
       }
       if (viewRef.current === "transposed") {
@@ -603,10 +705,9 @@ export default function App() {
       } else {
         applyHistoryResult(res);
       }
-      pushToast("Deshecho");
+      pushToast(tRef.current.undone);
     } catch (err) {
-      const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
-      pushToast(msg, "err");
+      pushToast(errText(err, tRef.current.undoError, langRef.current), "err");
     }
   }, [applyHistoryResult, applyView, loading, pushToast]);
 
@@ -615,7 +716,7 @@ export default function App() {
     try {
       const res = await invoke<HistoryResult>("redo");
       if (!res.changed) {
-        pushToast("Nada que rehacer");
+        pushToast(tRef.current.redoEmpty);
         return;
       }
       if (viewRef.current === "transposed") {
@@ -624,10 +725,9 @@ export default function App() {
       } else {
         applyHistoryResult(res);
       }
-      pushToast("Rehecho");
+      pushToast(tRef.current.redone);
     } catch (err) {
-      const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
-      pushToast(msg, "err");
+      pushToast(errText(err, tRef.current.redoError, langRef.current), "err");
     }
   }, [applyHistoryResult, applyView, loading, pushToast]);
 
@@ -669,10 +769,13 @@ export default function App() {
         if (n === 0) return;
         event.preventDefault();
         try {
-          const discard = await ask(
-            `Tienes ${n} ${n === 1 ? "cambio" : "cambios"} sin guardar. ¿Cerrar sin guardar?`,
-            { title: "CSVista", kind: "warning", okLabel: "Cerrar sin guardar", cancelLabel: "Cancelar" },
-          );
+          const tr = tRef.current;
+          const discard = await ask(tr.closeConfirm(n), {
+            title: "CSVista",
+            kind: "warning",
+            okLabel: tr.closeOk,
+            cancelLabel: tr.cancel,
+          });
           if (discard) {
             updateEdited(() => new Set<string>());
             opsRef.current = { inserted: 0, deleted: 0 };
@@ -730,21 +833,23 @@ export default function App() {
 
   const baseLeft = meta
     ? dims.rows === 0
-      ? "Sin filas de datos"
+      ? t.noDataRows
       : visible.last >= visible.first
-        ? `Filas ${fmtInt(visible.first + 1)}–${fmtInt(visible.last + 1)} de ${fmtInt(dims.rows)}`
-        : `${fmtInt(dims.rows)} filas`
-    : "Sin archivo abierto";
+        ? t.rowsRange(
+            fmtInt(visible.first + 1, lang),
+            fmtInt(visible.last + 1, lang),
+            fmtInt(dims.rows, lang),
+          )
+        : t.rowsCount(dims.rows, fmtInt(dims.rows, lang))
+    : t.noFileOpen;
 
   const dirty = edited.size + ops.inserted + ops.deleted;
   const leftText =
-    dirty > 0
-      ? `${baseLeft} · ${fmtInt(dirty)} ${dirty === 1 ? "cambio" : "cambios"} sin guardar`
-      : baseLeft;
+    dirty > 0 ? `${baseLeft}${t.dirtySuffix(dirty, fmtInt(dirty, lang))}` : baseLeft;
 
   const rightText = meta
-    ? `${view === "transposed" ? "vista transpuesta · " : ""}${fmtInt(dims.cols)} columnas · ${fmtBytes(meta.bytes)} · índice ${fmtMs(meta.buildMs)} · ${meta.encoding} · separador «${delimSymbol(meta.delimiter)}»`
-    : "v1.2 · Todo local · Sin nube";
+    ? `${view === "transposed" ? t.transposedPrefix : ""}${t.columnsCount(dims.cols, fmtInt(dims.cols, lang))} · ${fmtBytes(meta.bytes, lang)} · ${t.indexedIn(fmtMs(meta.buildMs, lang))} · ${meta.encoding} · ${t.delimiterLabel(delimSymbol(meta.delimiter))}`
+    : t.footerTagline;
 
   const totalRowsNow = meta ? meta.rows + ops.inserted - ops.deleted : 0;
   const transposeOk = meta ? canTranspose(totalRowsNow) : false;
@@ -752,14 +857,18 @@ export default function App() {
   return (
     <div className="app" onContextMenu={(e) => e.preventDefault()}>
       <header className="bar">
-        <div className="brand" aria-label="CSVista">
+        <div
+          className={`brand${meta ? " brand-has-menu" : ""}`}
+          aria-label="CSVista"
+          onContextMenu={meta ? openLogoMenu : undefined}
+        >
           <LogoMark size={24} />
           <span className="brand-name">CSVista</span>
         </div>
         <span className="bar-sep" aria-hidden="true" />
-        <button className="btn-primary" onClick={() => void pickFile()} title="Abrir un archivo CSV (Ctrl+O)">
+        <button className="btn-primary" onClick={() => void pickFile()} title={t.openCsvTitle}>
           <IconFolder />
-          Abrir CSV
+          {t.openCsv}
           <kbd className="btn-kbd">Ctrl O</kbd>
         </button>
         {meta && (
@@ -773,11 +882,11 @@ export default function App() {
             className="btn-save"
             onClick={() => void save()}
             disabled={loading}
-            title="Guardar los cambios en el archivo (Ctrl+S)"
+            title={t.saveTitle}
           >
             <IconSave />
-            Guardar
-            <span className="save-count">{fmtInt(dirty)}</span>
+            {t.save}
+            <span className="save-count">{fmtInt(dirty, lang)}</span>
             <kbd className="btn-kbd">Ctrl S</kbd>
           </button>
         )}
@@ -785,15 +894,15 @@ export default function App() {
         {meta && (
           <>
             <label className="field">
-              <span className="field-label">Separador</span>
+              <span className="field-label">{t.delimiter}</span>
               <span className="select-wrap">
                 <select
                   value={delimChoice}
                   onChange={(e) => changeDelimiter(e.target.value)}
-                  aria-label="Separador de campos"
+                  aria-label={t.delimiterAria}
                 >
-                  <option value="">Auto ({delimName(meta.delimiter)})</option>
-                  {DELIM_OPTIONS.map((o) => (
+                  <option value="">{t.autoDelimiter(delimName(meta.delimiter, lang))}</option>
+                  {delimOptions(lang).map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label.charAt(0).toUpperCase() + o.label.slice(1)} {delimSymbol(o.value)}
                     </option>
@@ -809,17 +918,17 @@ export default function App() {
               title={
                 transposeOk
                   ? view === "transposed"
-                    ? "Volver a la vista normal (Ctrl+T)"
-                    : "Ver cada columna como una fila, cómodo para archivos con pocas filas (Ctrl+T)"
-                  : `Solo disponible para archivos con hasta ${TRANSPOSE_MAX_ROWS} filas de datos`
+                    ? t.transposeBackTitle
+                    : t.transposeTitle
+                  : t.transposeDisabledTitle(TRANSPOSE_MAX_ROWS)
               }
             >
               <IconTranspose />
-              <span className="btn-label">Transponer</span>
+              <span className="btn-label">{t.transpose}</span>
             </button>
-            <button className="btn-ghost" onClick={() => autofit()} title="Ajustar todas las columnas al contenido">
+            <button className="btn-ghost" onClick={() => autofit()} title={t.fitColumnsTitle}>
               <IconColumns />
-              <span className="btn-label">Ajustar columnas</span>
+              <span className="btn-label">{t.fitColumns}</span>
             </button>
           </>
         )}
@@ -841,13 +950,15 @@ export default function App() {
             header={header}
             widths={widths}
             numericCols={numericCols}
-            gutterW={gutterWidth(dims.rows)}
+            gutterW={gutterWidth(dims.rows, lang)}
             initialWindow={initial}
             selection={selection}
             canEdit={view === "normal"}
             editedRows={view === "normal" ? editedRows : EMPTY_EDIT_ROWS}
             reloadToken={reloadToken}
             reveal={reveal}
+            lang={lang}
+            t={t}
             onSelect={setSelection}
             onCellsEdited={onCellsEdited}
             onCellMenu={openCellMenu}
@@ -860,7 +971,13 @@ export default function App() {
             onToast={pushToast}
           />
         ) : (
-          <EmptyState error={error} onOpen={() => void pickFile()} />
+          <EmptyState
+            error={error}
+            onOpen={() => void pickFile()}
+            t={t}
+            lang={lang}
+            onLang={changeLang}
+          />
         )}
       </main>
 
@@ -879,8 +996,8 @@ export default function App() {
         <div className="drop">
           <div className="drop-box">
             <IconDrop />
-            <div className="drop-title">Suelta el CSV para verlo</div>
-            <div className="drop-sub">Se abrirá en CSVista. Nada sale de tu equipo.</div>
+            <div className="drop-title">{t.dropTitle}</div>
+            <div className="drop-sub">{t.dropSub}</div>
           </div>
         </div>
       )}
@@ -903,7 +1020,7 @@ export default function App() {
             }}
           >
             <IconCopy />
-            <span>{rowMenu.kind === "row" ? "Copiar fila" : "Copiar valor"}</span>
+            <span>{rowMenu.kind === "row" ? t.copyRow : t.copyValue}</span>
             <span className="ctx-key">Ctrl C</span>
           </button>
           {view === "normal" && (
@@ -915,7 +1032,7 @@ export default function App() {
                 onClick={() => void insertRowAt(rowMenu.row)}
               >
                 <IconPlus />
-                <span>Insertar fila arriba</span>
+                <span>{t.insertRowAbove}</span>
               </button>
               <button
                 role="menuitem"
@@ -923,7 +1040,7 @@ export default function App() {
                 onClick={() => void insertRowAt(rowMenu.row + 1)}
               >
                 <IconPlus />
-                <span>Insertar fila abajo</span>
+                <span>{t.insertRowBelow}</span>
               </button>
               <button
                 role="menuitem"
@@ -931,7 +1048,7 @@ export default function App() {
                 onClick={() => void duplicateRowAt(rowMenu.row)}
               >
                 <IconCopy />
-                <span>Duplicar fila</span>
+                <span>{t.duplicateRow}</span>
               </button>
               <div className="ctx-sep" role="separator" />
               <button
@@ -940,55 +1057,177 @@ export default function App() {
                 onClick={() => void deleteRows(rowMenu.row, 1)}
               >
                 <IconTrash />
-                <span>Eliminar fila</span>
-                <span className="ctx-key">Supr</span>
+                <span>{t.deleteRow}</span>
+                <span className="ctx-key">{t.deleteKey}</span>
               </button>
             </>
           )}
+        </div>
+      )}
+
+      {logoMenu && meta && (
+        <div
+          className="ctx-menu logo-menu"
+          style={{ left: logoMenu.x, top: logoMenu.y }}
+          role="menu"
+          aria-label={t.appMenu}
+          onMouseDown={(e) => e.stopPropagation()}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+        >
+          <button
+            role="menuitem"
+            className="ctx-item"
+            autoFocus
+            onClick={() => {
+              setLogoMenu(null);
+              void pickFile();
+            }}
+          >
+            <IconFolder />
+            <span>{t.open}</span>
+            <span className="ctx-key">Ctrl O</span>
+          </button>
+          <button
+            role="menuitem"
+            className="ctx-item"
+            disabled={dirty === 0 || loading}
+            onClick={() => {
+              setLogoMenu(null);
+              void save();
+            }}
+          >
+            <IconSave />
+            <span>{t.save}</span>
+            <span className="ctx-key">Ctrl S</span>
+          </button>
+          <div className="ctx-sep" role="separator" />
+          <div
+            className={`ctx-sub-wrap${logoMenu.subLeft ? " left" : ""}${logoMenu.subUp ? " up" : ""}`}
+          >
+            <button
+              role="menuitem"
+              className="ctx-item"
+              aria-haspopup="menu"
+              aria-expanded={logoMenu.subOpen}
+              onClick={() => setLogoMenu((m) => (m ? { ...m, subOpen: true } : m))}
+              onMouseEnter={() =>
+                setLogoMenu((m) => (m && !m.subOpen ? { ...m, subOpen: true } : m))
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setLogoMenu((m) => (m ? { ...m, subOpen: true } : m));
+                }
+              }}
+            >
+              <IconGlobe />
+              <span>{t.options}</span>
+              <span className="ctx-chevron">
+                <IconChevronRight />
+              </span>
+            </button>
+            {logoMenu.subOpen && (
+              <div className="ctx-menu ctx-sub" role="menu" aria-label={t.changeLanguage}>
+                <div className="ctx-label">{t.changeLanguage}</div>
+                {LANGS.map((code) => (
+                  <button
+                    key={code}
+                    role="menuitemradio"
+                    aria-checked={lang === code}
+                    className="ctx-item ctx-lang-item"
+                    onClick={() => {
+                      changeLang(code);
+                      setLogoMenu(null);
+                    }}
+                  >
+                    {code === "es" ? <FlagES /> : <FlagEN />}
+                    <span>{LANG_NAMES[code]}</span>
+                    {lang === code && (
+                      <span className="ctx-check">
+                        <IconCheck />
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-function EmptyState({ error, onOpen }: { error: string | null; onOpen: () => void }) {
+function EmptyState({
+  error,
+  onOpen,
+  t,
+  lang,
+  onLang,
+}: {
+  error: string | null;
+  onOpen: () => void;
+  t: Strings;
+  lang: Lang;
+  onLang: (lang: Lang) => void;
+}) {
   return (
     <div className="empty">
       <div className="empty-inner">
         <h1>
-          Echa un{" "}
+          {t.emptyTitleBefore}
           <span className="ul">
-            vistazo
+            {t.emptyTitleUnderline}
             <svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true">
               <path d="M4 11 C 38 3, 88 2, 128 6 C 154 8.5, 178 9, 196 6" />
             </svg>
-          </span>{" "}
-          a tu CSV.
+          </span>
+          {t.emptyTitleAfter}
         </h1>
         <p className="empty-sub">
-          Arrastra un archivo aquí o pulsa <kbd>Ctrl</kbd> <kbd>O</kbd>. Se indexa en tu equipo y aparece
-          al instante, aunque tenga millones de filas.
+          {t.emptySubBefore}
+          <kbd>Ctrl</kbd> <kbd>O</kbd>
+          {t.emptySubAfter}
         </p>
         <button className="btn-primary btn-lg" onClick={onOpen}>
           <IconFolder size={16} />
-          Abrir CSV
+          {t.openCsv}
           <kbd className="btn-kbd">Ctrl O</kbd>
         </button>
         {error && <div className="empty-error">{error}</div>}
         <dl className="specs">
           <div>
             <dt>{BENCH_1M}</dt>
-            <dd>en indexar 1.000.000 de filas</dd>
+            <dd>{t.benchLabel(fmtInt(1_000_000, lang))}</dd>
           </div>
           <div>
             <dt>, ; ⇥ |</dt>
-            <dd>separador detectado solo</dd>
+            <dd>{t.specDelim}</dd>
           </div>
           <div>
             <dt>UTF-8 · UTF-16 · 1252</dt>
-            <dd>se detectan solas</dd>
+            <dd>{t.specEncoding}</dd>
           </div>
         </dl>
+        <div className="lang-picker" role="group" aria-label={t.language}>
+          {LANGS.map((code) => (
+            <button
+              key={code}
+              type="button"
+              className={`lang-btn${lang === code ? " active" : ""}`}
+              aria-pressed={lang === code}
+              aria-label={LANG_NAMES[code]}
+              title={t.switchLanguageTo(LANG_NAMES[code])}
+              onClick={() => onLang(code)}
+            >
+              {code === "es" ? <FlagES /> : <FlagEN />}
+              <span>{LANG_NAMES[code]}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

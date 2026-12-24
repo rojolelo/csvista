@@ -1,23 +1,44 @@
-export const DELIM_OPTIONS: { value: string; label: string }[] = [
-  { value: ",", label: "coma" },
-  { value: ";", label: "punto y coma" },
-  { value: "\t", label: "tabulador" },
-  { value: "|", label: "barra vertical" },
-];
+import type { Lang } from "../i18n";
 
-export function delimName(d: string): string {
-  return DELIM_OPTIONS.find((o) => o.value === d)?.label ?? "desconocido";
+const LOCALES: Record<Lang, string> = { es: "es-ES", en: "en-US" };
+
+const DELIM_VALUES = [",", ";", "\t", "|"] as const;
+
+const DELIM_LABELS: Record<Lang, Record<string, string>> = {
+  es: {
+    ",": "coma",
+    ";": "punto y coma",
+    "\t": "tabulador",
+    "|": "barra vertical",
+    unknown: "desconocido",
+  },
+  en: {
+    ",": "comma",
+    ";": "semicolon",
+    "\t": "tab",
+    "|": "vertical bar",
+    unknown: "unknown",
+  },
+};
+
+export function delimOptions(lang: Lang): { value: string; label: string }[] {
+  return DELIM_VALUES.map((value) => ({ value, label: delimName(value, lang) }));
+}
+
+export function delimName(d: string, lang: Lang): string {
+  const labels = DELIM_LABELS[lang];
+  return labels[d] ?? labels.unknown;
 }
 
 export function delimSymbol(d: string): string {
   return d === "\t" ? "⇥" : d;
 }
 
-export function fmtInt(n: number): string {
-  return Math.trunc(n).toLocaleString("es-ES");
+export function fmtInt(n: number, lang: Lang): string {
+  return Math.trunc(n).toLocaleString(LOCALES[lang]);
 }
 
-export function fmtBytes(bytes: number): string {
+export function fmtBytes(bytes: number, lang: Lang): string {
   if (bytes < 1024) return `${bytes} B`;
   const units = ["KB", "MB", "GB", "TB"];
   let v = bytes / 1024;
@@ -27,18 +48,18 @@ export function fmtBytes(bytes: number): string {
     u++;
   }
   const digits = v >= 100 ? 0 : v >= 10 ? 1 : 2;
-  return `${v.toLocaleString("es-ES", { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${units[u]}`;
+  return `${v.toLocaleString(LOCALES[lang], { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${units[u]}`;
 }
 
-export function fmtMs(ms: number): string {
+export function fmtMs(ms: number, lang: Lang): string {
   if (ms < 1) return "<1 ms";
   if (ms < 1000) return `${Math.round(ms)} ms`;
-  return `${(ms / 1000).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s`;
+  return `${(ms / 1000).toLocaleString(LOCALES[lang], { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s`;
 }
 
 /** Ancho de la columna de números de fila según cuántos dígitos tenga el total. */
-export function gutterWidth(rows: number): number {
-  const digits = fmtInt(Math.max(rows, 1)).length;
+export function gutterWidth(rows: number, lang: Lang): number {
+  const digits = fmtInt(Math.max(rows, 1), lang).length;
   return Math.round(Math.max(52, Math.min(104, 26 + digits * 7.4)));
 }
 
