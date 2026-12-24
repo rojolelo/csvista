@@ -90,7 +90,7 @@ jobs:
 
             ### Notes
 
-            - Binaries are not Authenticode-signed: on Windows, SmartScreen may ask for confirmation; the first updater-enabled version must be installed manually. Later updates are verified with the updater signing key.
+            - Binaries are not Authenticode-signed: on Windows, SmartScreen may ask for confirmation; installations older than v1.2.2 must be updated manually once. Later updates are verified with the updater signing key and installed with one click.
             - The `.deb` was built on Ubuntu 22.04 (glibc 2.35): it works on Ubuntu 22.04+ and Pop!_OS 22.04+.
           releaseDraft: true
           prerelease: false

@@ -1,6 +1,6 @@
 [package]
 name = "csvista"
-version = "1.2.2"
+version = "1.2.3"
 description = "Visor de CSV ultrarrápido, de solo lectura"
 authors = ["Ronny Legones (rojolelo)"]
 license = "MIT AND LicenseRef-Commons-Clause"
