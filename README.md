@@ -32,6 +32,7 @@ Visor de CSV para Windows pensado para abrir archivos enormes al instante, con e
 - **Eliminar filas**: con una fila (o varias con `Shift+clic`/arrastre en los números) seleccionada, pulsa `Supr`/`Retroceso`; o clic derecho → **Eliminar fila**. En una selección de celdas, `Supr`/`Retroceso` **vacía el contenido** de las celdas seleccionadas.
 - **Copiar y pegar dentro de la app**: `Ctrl+C` copia la selección (celda, rango o filas) como texto TSV al portapapeles y también en un portapapeles interno; `Ctrl+V` pega en la celda activa reemplazando su valor y, si copiaste un rango, rellena tantas filas/columnas como quepan. No hace falta entrar en modo edición. Si no hay portapapeles interno se intenta leer el del sistema (TSV).
 - **Fila nueva vacía + `Esc`**: si insertas o duplicas una fila y la abandonas sin escribir nada, `Esc` la descarta y desaparece (solo si sigue completamente vacía).
+- **Deshacer / rehacer**: `Ctrl+Z` deshace y `Ctrl+Y` (o `Ctrl+Shift+Z`) rehace los cambios pendientes (celdas, pegados, insertar/duplicar/eliminar filas, filas vacías descartadas). Historial de hasta 30 pasos en memoria; se limpia al guardar o abrir otro archivo. Mientras editas una celda, `Ctrl+Z` actúa sobre el texto del campo.
 - Las celdas modificadas llevan una **esquinita roja**; las filas nuevas se marcan como cambios pendientes.
 - **Guardar**: botón rojo **Guardar** (aparece cuando hay cambios) o `Ctrl+S`. Escribe el archivo en disco y lo vuelve a indexar sin perder la posición del scroll.
 - Si intentas abrir otro archivo, cambiar el separador o cerrar la ventana con cambios sin guardar, la app pide confirmación.
@@ -91,7 +92,7 @@ npm run tauri build
 Salidas:
 
 - Ejecutable portable: `src-tauri/target/release/csvista.exe`
-- Instalador NSIS: `src-tauri/target/release/bundle/nsis/CSVista_1.2.0_x64-setup.exe`
+- Instalador NSIS: `src-tauri/target/release/bundle/nsis/CSVista_1.2.1_x64-setup.exe`
 
 El instalador registra la asociación con `.csv` y `.tsv` (rol «Visor») y se instala por usuario, sin permisos de administrador.
 

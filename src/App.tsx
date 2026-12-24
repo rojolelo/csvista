@@ -28,7 +28,17 @@ import {
   gutterWidth,
 } from "./lib/format";
 import { matrixToTsv, setInternalClipboard, writeClipboardText } from "./lib/clipboard";
-import type { DeleteResult, FileMeta, RowWindow, Selection, ViewMode } from "./types";
+import type {
+  DeleteResult,
+  FileMeta,
+  HistoryResult,
+  RowWindow,
+  Selection,
+  ViewMode,
+} from "./types";
+
+/** Mapa vacío estable para la vista transpuesta (allí no se muestran marcas de edición). */
+const EMPTY_EDIT_ROWS: ReadonlyMap<number, ReadonlySet<number>> = new Map();
 
 /** Tiempo real de indexado de un CSV de 1.000.000 de filas (8 columnas) en este equipo. */
 const BENCH_1M = "59 ms";
@@ -565,7 +575,63 @@ export default function App() {
     };
   }, [openPath, confirmDiscard]);
 
-  // Atajos globales: Ctrl+O abrir, Ctrl+T transponer, Ctrl+S guardar.
+  /** Sincroniza el estado del frontend con el estado pendiente que devuelve el backend. */
+  const applyHistoryResult = useCallback((res: HistoryResult) => {
+    const next = new Set<string>();
+    for (const [r, c] of res.edited) next.add(`${r}:${c}`);
+    editedRef.current = next;
+    setEdited(next);
+    opsRef.current = { inserted: res.inserted, deleted: res.deleted };
+    setOps(opsRef.current);
+    setDims((d) => ({ ...d, rows: res.total }));
+    setSelection(null);
+    setReloadToken((t) => t + 1);
+    setRowMenu(null);
+  }, []);
+
+  const undo = useCallback(async () => {
+    if (!metaRef.current || loading) return;
+    try {
+      const res = await invoke<HistoryResult>("undo");
+      if (!res.changed) {
+        pushToast("Nada que deshacer");
+        return;
+      }
+      if (viewRef.current === "transposed") {
+        applyHistoryResult(res);
+        await applyView(metaRef.current, "transposed");
+      } else {
+        applyHistoryResult(res);
+      }
+      pushToast("Deshecho");
+    } catch (err) {
+      const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
+      pushToast(msg, "err");
+    }
+  }, [applyHistoryResult, applyView, loading, pushToast]);
+
+  const redo = useCallback(async () => {
+    if (!metaRef.current || loading) return;
+    try {
+      const res = await invoke<HistoryResult>("redo");
+      if (!res.changed) {
+        pushToast("Nada que rehacer");
+        return;
+      }
+      if (viewRef.current === "transposed") {
+        applyHistoryResult(res);
+        await applyView(metaRef.current, "transposed");
+      } else {
+        applyHistoryResult(res);
+      }
+      pushToast("Rehecho");
+    } catch (err) {
+      const msg = typeof err === "string" ? err : err instanceof Error ? err.message : String(err);
+      pushToast(msg, "err");
+    }
+  }, [applyHistoryResult, applyView, loading, pushToast]);
+
+  // Atajos globales: Ctrl+O abrir, Ctrl+T transponer, Ctrl+S guardar, Ctrl+Z deshacer, Ctrl+Y/Ctrl+Shift+Z rehacer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -581,11 +647,17 @@ export default function App() {
       } else if (key === "s") {
         e.preventDefault();
         void save();
+      } else if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        void undo();
+      } else if ((key === "z" && e.shiftKey) || key === "y") {
+        e.preventDefault();
+        void redo();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pickFile, toggleTranspose, save]);
+  }, [pickFile, toggleTranspose, save, undo, redo]);
 
   // Confirmar antes de cerrar la ventana si hay cambios sin guardar.
   useEffect(() => {
@@ -773,7 +845,7 @@ export default function App() {
             initialWindow={initial}
             selection={selection}
             canEdit={view === "normal"}
-            editedRows={editedRows}
+            editedRows={view === "normal" ? editedRows : EMPTY_EDIT_ROWS}
             reloadToken={reloadToken}
             reveal={reveal}
             onSelect={setSelection}

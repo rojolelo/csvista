@@ -42,3 +42,13 @@ export interface DeleteResult {
   insertedRemoved: number;
   origRemoved: number;
 }
+
+/** Estado pendiente devuelto por deshacer/rehacer. */
+export interface HistoryResult {
+  changed: boolean;
+  total: number;
+  inserted: number;
+  deleted: number;
+  /** Celdas con marca de cambio: [fila lógica, columna]. */
+  edited: [number, number][];
+}

@@ -1,6 +1,6 @@
 mod csvcore;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::Path;
@@ -50,8 +50,105 @@ struct Table {
     /// cada entrada es una fila original (`< rows`) o una fila insertada
     /// (`rows + índice en inserted`). `None` = sin inserciones.
     layout: Mutex<Option<Vec<u64>>>,
+    /// Historial de deshacer/rehacer de los cambios pendientes (sin guardar).
+    history: Mutex<History>,
     /// El archivo original tenía BOM (UTF-8 o UTF-16).
     had_bom: bool,
+}
+
+/// Estado de los cambios pendientes (para deshacer/rehacer).
+struct PendingState {
+    edits: HashMap<(u64, u32), String>,
+    inserted: Vec<Vec<String>>,
+    layout: Option<Vec<u64>>,
+}
+
+#[derive(Default)]
+struct History {
+    undo: VecDeque<PendingState>,
+    redo: Vec<PendingState>,
+}
+
+const UNDO_LIMIT: usize = 30;
+
+/// Copia el estado pendiente actual (bloquea layout → inserted → edits, en ese orden).
+fn snapshot(table: &Table) -> PendingState {
+    let layout = table.layout.lock().unwrap().clone();
+    let inserted = table.inserted.lock().unwrap().clone();
+    let edits = table.edits.lock().unwrap().clone();
+    PendingState {
+        edits,
+        inserted,
+        layout,
+    }
+}
+
+/// Registra un paso de deshacer y limpia la pila de rehacer.
+fn push_undo(hist: &mut History, snap: PendingState) {
+    hist.redo.clear();
+    hist.undo.push_back(snap);
+    while hist.undo.len() > UNDO_LIMIT {
+        hist.undo.pop_front();
+    }
+}
+
+/// Describe el estado pendiente (tras deshacer/rehacer) para que el frontend
+/// sincronice marcadores, contadores y número de filas.
+fn build_history_result(
+    table: &Table,
+    layout: &Option<Vec<u64>>,
+    inserted: &[Vec<String>],
+    edits: &HashMap<(u64, u32), String>,
+    changed: bool,
+) -> HistoryResult {
+    let orig = table.rows;
+    let mut edited: Vec<[u64; 2]> = Vec::new();
+    let mut inserted_alive = 0u64;
+    let mut deleted = 0u64;
+    let total;
+    match layout {
+        None => {
+            total = orig;
+            for (&(r, c), _) in edits {
+                edited.push([r, c as u64]);
+            }
+        }
+        Some(seq) => {
+            total = seq.len() as u64;
+            let mut cols_by_row: HashMap<u64, Vec<u32>> = HashMap::new();
+            for &(r, c) in edits.keys() {
+                cols_by_row.entry(r).or_default().push(c);
+            }
+            for (logical, &entry) in seq.iter().enumerate() {
+                if entry < orig {
+                    if let Some(cols) = cols_by_row.get(&entry) {
+                        for &c in cols {
+                            edited.push([logical as u64, c as u64]);
+                        }
+                    }
+                } else {
+                    inserted_alive += 1;
+                    let pool = (entry - orig) as usize;
+                    if let Some(row) = inserted.get(pool) {
+                        for (c, v) in row.iter().enumerate() {
+                            if !v.is_empty() {
+                                edited.push([logical as u64, c as u64]);
+                            }
+                        }
+                    }
+                }
+            }
+            let orig_present = seq.iter().filter(|&&e| e < orig).count() as u64;
+            deleted = orig.saturating_sub(orig_present);
+        }
+    }
+    HistoryResult {
+        changed,
+        total,
+        inserted: inserted_alive,
+        deleted,
+        edited,
+    }
 }
 
 impl Table {
@@ -132,6 +229,17 @@ struct CellChange {
     row: u64,
     col: u32,
     value: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct HistoryResult {
+    changed: bool,
+    total: u64,
+    inserted: u64,
+    deleted: u64,
+    /// Celdas con marca de cambio pendiente: [fila lógica, columna].
+    edited: Vec<[u64; 2]>,
 }
 
 fn build_table(path: &str, delimiter: Option<&str>) -> Result<Table, String> {
@@ -233,6 +341,7 @@ fn build_table(path: &str, delimiter: Option<&str>) -> Result<Table, String> {
         edits: Mutex::new(HashMap::new()),
         inserted: Mutex::new(Vec::new()),
         layout: Mutex::new(None),
+        history: Mutex::new(History::default()),
         had_bom,
     })
 }
@@ -305,6 +414,8 @@ async fn insert_row(index: u64, state: State<'_, AppState>) -> Result<u64, Strin
         .unwrap()
         .clone()
         .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut hist = table.history.lock().unwrap();
+    let snap = snapshot(&table);
     let mut layout_guard = table.layout.lock().unwrap();
     let mut inserted = table.inserted.lock().unwrap();
     let orig = table.rows;
@@ -313,7 +424,11 @@ async fn insert_row(index: u64, state: State<'_, AppState>) -> Result<u64, Strin
     let pool_idx = inserted.len() as u64;
     inserted.push(vec![String::new(); table.cols]);
     layout.insert(at, orig + pool_idx);
-    Ok(layout.len() as u64)
+    let total = layout.len() as u64;
+    drop(layout_guard);
+    drop(inserted);
+    push_undo(&mut hist, snap);
+    Ok(total)
 }
 
 /// Duplica la fila lógica `index` justo debajo, con sus valores actuales
@@ -326,11 +441,20 @@ async fn duplicate_row(index: u64, state: State<'_, AppState>) -> Result<u64, St
         .unwrap()
         .clone()
         .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut hist = table.history.lock().unwrap();
     let mut layout_guard = table.layout.lock().unwrap();
     let mut inserted = table.inserted.lock().unwrap();
     let edits = table.edits.lock().unwrap();
     let orig = table.rows;
     let layout = layout_guard.get_or_insert_with(|| (0..orig).collect::<Vec<u64>>());
+    if layout.is_empty() {
+        return Err("No hay ninguna fila que duplicar.".to_string());
+    }
+    let snap = PendingState {
+        edits: edits.clone(),
+        inserted: inserted.clone(),
+        layout: Some(layout.clone()),
+    };
     if layout.is_empty() {
         return Err("No hay ninguna fila que duplicar.".to_string());
     }
@@ -360,7 +484,12 @@ async fn duplicate_row(index: u64, state: State<'_, AppState>) -> Result<u64, St
     let pool_idx = inserted.len() as u64;
     inserted.push(cells);
     layout.insert(at + 1, orig + pool_idx);
-    Ok(layout.len() as u64)
+    let total = layout.len() as u64;
+    drop(edits);
+    drop(inserted);
+    drop(layout_guard);
+    push_undo(&mut hist, snap);
+    Ok(total)
 }
 
 /// Elimina un rango contiguo de filas lógicas (originales o insertadas).
@@ -377,12 +506,21 @@ async fn delete_rows(
         .unwrap()
         .clone()
         .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut hist = table.history.lock().unwrap();
+    let snap = snapshot(&table);
     let mut layout_guard = table.layout.lock().unwrap();
     let mut edits = table.edits.lock().unwrap();
     let orig = table.rows;
     let layout = layout_guard.get_or_insert_with(|| (0..orig).collect::<Vec<u64>>());
     let start = (start as usize).min(layout.len());
     let end = start.saturating_add(count as usize).min(layout.len());
+    if end <= start {
+        return Ok(DeleteResult {
+            total: layout.len() as u64,
+            inserted_removed: 0,
+            orig_removed: 0,
+        });
+    }
     let removed: Vec<u64> = layout.drain(start..end).collect();
     let mut inserted_removed = 0u64;
     let mut orig_removed = 0u64;
@@ -394,8 +532,12 @@ async fn delete_rows(
             inserted_removed += 1;
         }
     }
+    let total = layout.len() as u64;
+    drop(edits);
+    drop(layout_guard);
+    push_undo(&mut hist, snap);
     Ok(DeleteResult {
-        total: layout.len() as u64,
+        total,
         inserted_removed,
         orig_removed,
     })
@@ -411,6 +553,8 @@ async fn discard_empty_inserted_row(row: u64, state: State<'_, AppState>) -> Res
         .unwrap()
         .clone()
         .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut hist = table.history.lock().unwrap();
+    let snap = snapshot(&table);
     let mut layout_guard = table.layout.lock().unwrap();
     let Some(layout) = layout_guard.as_mut() else {
         return Ok(false);
@@ -435,13 +579,20 @@ async fn discard_empty_inserted_row(row: u64, state: State<'_, AppState>) -> Res
     }
     drop(inserted);
     layout.remove(idx);
+    drop(layout_guard);
+    push_undo(&mut hist, snap);
     Ok(true)
 }
 
 /// Aplica el cambio de una celda (o lo revierte si coincide con el original).
-/// Devuelve `true` si la celda queda distinta del archivo original (o no vacía
-/// en una fila nueva).
-fn apply_cell_change(table: &Table, row: u64, col: u32, value: String) -> Result<bool, String> {
+/// Devuelve `(editada, cambiada)`: si la celda queda distinta del original (o
+/// no vacía en una fila nueva) y si el estado realmente cambió.
+fn apply_cell_change(
+    table: &Table,
+    row: u64,
+    col: u32,
+    value: String,
+) -> Result<(bool, bool), String> {
     if col as usize >= table.cols {
         return Err("Celda fuera de rango.".to_string());
     }
@@ -455,8 +606,11 @@ fn apply_cell_change(table: &Table, row: u64, col: u32, value: String) -> Result
     if !is_orig {
         // Fila nueva: el valor se guarda directamente.
         let mut inserted = table.inserted.lock().unwrap();
+        if inserted[idx as usize][col as usize] == value {
+            return Ok((!value.is_empty(), false));
+        }
         inserted[idx as usize][col as usize] = value.clone();
-        return Ok(!value.is_empty());
+        return Ok((!value.is_empty(), true));
     }
     let mut rec = Vec::new();
     csvcore::parse_record(
@@ -467,12 +621,19 @@ fn apply_cell_change(table: &Table, row: u64, col: u32, value: String) -> Result
     );
     let original = rec.get(col as usize).map(|s| s.as_str()).unwrap_or("");
     let mut edits = table.edits.lock().unwrap();
+    let prev = edits
+        .get(&(idx, col))
+        .cloned()
+        .unwrap_or_else(|| original.to_string());
+    if prev == value {
+        return Ok((prev != original, false));
+    }
     if value == original {
         edits.remove(&(idx, col));
-        Ok(false)
+        Ok((false, true))
     } else {
         edits.insert((idx, col), value);
-        Ok(true)
+        Ok((true, true))
     }
 }
 
@@ -489,7 +650,13 @@ async fn set_cell(
         .unwrap()
         .clone()
         .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
-    apply_cell_change(&table, row, col, value)
+    let mut hist = table.history.lock().unwrap();
+    let snap = snapshot(&table);
+    let (edited, changed) = apply_cell_change(&table, row, col, value)?;
+    if changed {
+        push_undo(&mut hist, snap);
+    }
+    Ok(edited)
 }
 
 /// Aplica varios cambios de celda de una vez (pegar o vaciar un rango).
@@ -508,11 +675,93 @@ async fn set_cells(
     if cells.len() > 20_000 {
         return Err("Demasiadas celdas de una vez.".to_string());
     }
+    let mut hist = table.history.lock().unwrap();
+    let snap = snapshot(&table);
     let mut out = Vec::with_capacity(cells.len());
+    let mut any_changed = false;
     for ch in cells {
-        out.push(apply_cell_change(&table, ch.row, ch.col, ch.value)?);
+        let (edited, changed) = apply_cell_change(&table, ch.row, ch.col, ch.value)?;
+        any_changed |= changed;
+        out.push(edited);
+    }
+    if any_changed {
+        push_undo(&mut hist, snap);
     }
     Ok(out)
+}
+
+/// Deshace el último cambio pendiente (no guardado). Devuelve el estado
+/// pendiente resultante para que el frontend se sincronice.
+#[tauri::command]
+async fn undo(state: State<'_, AppState>) -> Result<HistoryResult, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut hist = table.history.lock().unwrap();
+    let Some(prev) = hist.undo.pop_back() else {
+        return Ok(HistoryResult {
+            changed: false,
+            total: 0,
+            inserted: 0,
+            deleted: 0,
+            edited: Vec::new(),
+        });
+    };
+    let current = PendingState {
+        edits: table.edits.lock().unwrap().clone(),
+        inserted: table.inserted.lock().unwrap().clone(),
+        layout: table.layout.lock().unwrap().clone(),
+    };
+    hist.redo.push(current);
+    let mut layout_guard = table.layout.lock().unwrap();
+    let mut inserted_guard = table.inserted.lock().unwrap();
+    let mut edits_guard = table.edits.lock().unwrap();
+    *layout_guard = prev.layout;
+    *inserted_guard = prev.inserted;
+    *edits_guard = prev.edits;
+    let res = build_history_result(&table, &layout_guard, &inserted_guard, &edits_guard, true);
+    Ok(res)
+}
+
+/// Rehace el último cambio deshecho. Devuelve el estado pendiente resultante.
+#[tauri::command]
+async fn redo(state: State<'_, AppState>) -> Result<HistoryResult, String> {
+    let table = state
+        .table
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "No hay ningún archivo abierto.".to_string())?;
+    let mut hist = table.history.lock().unwrap();
+    let Some(next) = hist.redo.pop() else {
+        return Ok(HistoryResult {
+            changed: false,
+            total: 0,
+            inserted: 0,
+            deleted: 0,
+            edited: Vec::new(),
+        });
+    };
+    let current = PendingState {
+        edits: table.edits.lock().unwrap().clone(),
+        inserted: table.inserted.lock().unwrap().clone(),
+        layout: table.layout.lock().unwrap().clone(),
+    };
+    hist.undo.push_back(current);
+    while hist.undo.len() > UNDO_LIMIT {
+        hist.undo.pop_front();
+    }
+    let mut layout_guard = table.layout.lock().unwrap();
+    let mut inserted_guard = table.inserted.lock().unwrap();
+    let mut edits_guard = table.edits.lock().unwrap();
+    *layout_guard = next.layout;
+    *inserted_guard = next.inserted;
+    *edits_guard = next.edits;
+    let res = build_history_result(&table, &layout_guard, &inserted_guard, &edits_guard, true);
+    Ok(res)
 }
 
 /// Escribe en disco los cambios pendientes y vuelve a indexar el archivo.
@@ -798,6 +1047,8 @@ pub fn run() {
             discard_empty_inserted_row,
             set_cell,
             set_cells,
+            undo,
+            redo,
             save_file,
             startup_path
         ])
