@@ -183,3 +183,18 @@ csv-viewer/
 - Si el archivo se modifica fuera de CSVista mientras está abierto, la app puede mostrar una instantánea inconsistente; vuelve a abrirlo.
 - Los archivos de más de un millón de filas se desplazan en saltos proporcionales (una fila por tick) en lugar de píxel a píxel.
 - No es una hoja de cálculo: sin fórmulas, filtros, ordenación ni exportación.
+
+## Licencia
+
+**PolyForm Noncommercial 1.0.0** (source-available; no es «open source» según OSI). Texto completo en [`LICENSE.md`](LICENSE.md).
+
+En resumen (el texto de `LICENSE.md` manda):
+
+- **Puedes** usar, copiar, modificar y distribuir CSVista para fines **no comerciales**: uso personal, hobby, estudio, investigación, proyectos amateur, y también organizaciones sin ánimo de lucro, instituciones educativas, administraciones públicas, sanidad o protección del medio ambiente (aunque tengan financiación).
+- **No puedes** venderlo, cobrar por su uso ni usarlo con fines comerciales (por ejemplo, como herramienta de trabajo en una empresa con ánimo de lucro) sin permiso.
+- **Debes** conservar el aviso de copyright y darlo con cualquier copia o trabajo derivado:
+  `Required Notice: Copyright (c) 2026 Ronny Legones (rojolelo) - https://github.com/rojolelo/csvista`
+  y entregar también una copia de la licencia (o su URL).
+- Se concede uso de patentes, pero si demandas alegando que CSVista infringe una patente, la licencia termina. Sin garantía ni responsabilidad.
+
+¿Uso comercial u otra licencia? Abre un issue o contacta con [@rojolelo](https://github.com/rojolelo).
